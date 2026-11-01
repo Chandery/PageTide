@@ -75,6 +75,51 @@ test('the PDF bytes are given to pdf.js with the bundled fonts', async () => {
   assert.equal(log.data.standardFontDataUrl, '/vendor/pdfjs/standard_fonts/');
 });
 
+// An older Chinese PDF: its font is STSong-Light with the UniGB-UCS2-H encoding, not embedded and with no ToUnicode
+// map. Built here (the repository ignores *.pdf).
+function cmapOnlyPdf(title) {
+  const hex = (text) => Buffer.from(text, 'utf16le').swap16().toString('hex').toUpperCase();
+  const content = `BT /F1 22 Tf 72 720 Td <${hex(title)}> Tj ET\n`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
+    '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [6 0 R] >>',
+    '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R /DW 1000 >>',
+    '<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 880 /StemV 93 >>',
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => { const at = out.length; out += `${i + 1} 0 obj\n${body}\nendobj\n`; return at; });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(out, 'latin1'));
+}
+
+// The bundled pdf.js reads such a page only with the bundled character maps.
+test('a Chinese PDF with a non-embedded font is read with the bundled character maps', async () => {
+  const vendor = path.join(__dirname, '../app/static/vendor/pdfjs/');
+  for (const name of ['UniGB-UCS2-H.bcmap', 'Adobe-GB1-UCS2.bcmap', 'UniCNS-UCS2-H.bcmap', 'UniJIS-UCS2-H.bcmap', 'UniKS-UCS2-H.bcmap', 'LICENSE'])
+    assert.ok(fs.existsSync(path.join(vendor, 'cmaps', name)), name);
+  const pdfjs = await import(path.join(vendor, 'pdf.min.mjs'));
+  pdfjs.GlobalWorkerOptions.workerSrc = path.join(vendor, 'pdf.worker.min.mjs');
+  const data = () => cmapOnlyPdf('基于深度学习的图像识别方法研究');
+  const text = async (options) => {
+    const doc = await pdfjs.getDocument({ data: data(), verbosity: 0, ...options }).promise;
+    try { return (await (await doc.getPage(1)).getTextContent()).items.map((i) => i.str).join(''); } finally { doc.destroy(); }
+  };
+  assert.equal(await text({}), '');   // what the reader got before the maps were bundled
+  assert.match(await text({ cMapUrl: path.join(vendor, 'cmaps/'), cMapPacked: true }), /基于深度学习的图像识别方法研究/);
+  // both pdf.js entry points pass the maps
+  const { lib, log } = fakeLib({ pages: 1 });
+  await H.create(async () => lib, (input) => input).extractHints({ name: 'x.pdf', arrayBuffer: async () => new ArrayBuffer(4) });
+  assert.equal(log.data.cMapUrl, '/vendor/pdfjs/cmaps/');
+  assert.equal(log.data.cMapPacked, true);
+  assert.ok(fs.readFileSync(path.join(__dirname, '../app/static/index.html'), 'utf8')
+    .includes("cMapUrl: '/vendor/pdfjs/cmaps/', cMapPacked: true"));
+});
+
 test('a read that takes too long is abandoned with a plain message', async () => {
   await assert.rejects(H.withTimeout(new Promise(() => {}), 20), /读取超时/);
   assert.equal(await H.withTimeout(Promise.resolve(7), 1000), 7);

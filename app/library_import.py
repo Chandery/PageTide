@@ -20,7 +20,7 @@ from pathlib import Path
 from . import operation_lock, reference_files
 from .creation import archive_pdf, parse_seed
 from .db import now
-from .sources import SourceError, fetch_seed_work, similarity, slim, title_key
+from .sources import SourceError, fetch_seed_work, similarity, slim, title_key, title_words
 
 SOURCES = ("files", "folder", "zotero")
 OPEN_STATUSES = ("collecting", "resolving", "paused", "review")
@@ -45,7 +45,6 @@ MAX_CANDIDATES = 5
 AUTO_GAP = 0.05           # the best title hit must beat the runner-up by this much to be accepted without asking
 MIN_COMPARE_WORDS = 2     # short scientific titles still provide identity evidence (e.g. World Models)
 MIN_AUTO_WORDS = 2        # a one-word title is never accepted on its own
-_WORD = re.compile(r"[a-z0-9\u4e00-\u9fff]+")
 MAX_TITLE_LOOKUPS = 2     # title guesses tried per PDF
 ACTIONS = ("pick", "lookup", "unresolved", "exclude", "include")
 LOOKUP_MESSAGES = {"unavailable": "OpenAlex 暂时限流，请稍后再试", "network_error": "无法连接 OpenAlex，请检查网络",
@@ -105,6 +104,16 @@ CREATE TABLE IF NOT EXISTS import_upload_failures (
 
 _BATCH_JSON = ("options", "sidecar", "result")
 _ITEM_JSON = ("hints", "entry", "folders", "paper", "candidates")
+
+
+_HAN_CHAR = re.compile("[\u3400-\u9fff\uf900-\ufaff]")
+_HAN_GAP = re.compile("(?<=[\u3400-\u9fff\uf900-\ufaff]) +(?=[\u3400-\u9fff\uf900-\ufaff])")
+
+
+def _local_title_key(title):
+    """title_key for finding a paper already in the library: a space a PDF put between two Chinese characters is not
+    part of the title. Only compared here, never stored (title_key itself seeds export-entry keys)."""
+    return _HAN_GAP.sub("", title_key(title))
 
 
 def _loads(value, default=None):
@@ -677,8 +686,8 @@ class LibraryImport:
             return
         by_title = {}
         for row in self.conn.execute("SELECT key, title FROM papers"):
-            tk = title_key(row["title"])
-            if len(tk) >= 8:
+            tk = _local_title_key(row["title"])
+            if len(tk) >= 8 or len(_HAN_CHAR.findall(tk)) >= 4:   # four Chinese characters are already a title
                 by_title.setdefault(tk, row["key"])
         for item in self._pending(batch_id):
             row = self.conn.execute("SELECT paper_key FROM pdfs WHERE sha256=?", (item["sha256"],)).fetchone()
@@ -708,7 +717,7 @@ class LibraryImport:
                               paper={"key": paper["key"], "title": paper["title"]})
                     continue
             for title in plan["titles"]:
-                key = by_title.get(title_key(title))
+                key = by_title.get(_local_title_key(title))
                 if key:
                     paper = self.conn.execute("SELECT key, title FROM papers WHERE key=?", (key,)).fetchone()
                     self._set(item["id"], "needs_choice", match_source="existing", candidates=[
@@ -781,8 +790,8 @@ class LibraryImport:
 
     @staticmethod
     def _contradicts(item, paper):
-        titles = [t for t in ((item.get("hints") or {}).get("titles") or []) if len(_WORD.findall(t.lower())) >= MIN_COMPARE_WORDS]
-        if not titles or len(_WORD.findall(str(paper.get("title") or "").lower())) < MIN_COMPARE_WORDS:
+        titles = [t for t in ((item.get("hints") or {}).get("titles") or []) if len(title_words(t)) >= MIN_COMPARE_WORDS]
+        if not titles or len(title_words(paper.get("title"))) < MIN_COMPARE_WORDS:
             return False
         return max(similarity(t, paper["title"]) for t in titles) < CANDIDATE_MIN
 
@@ -887,7 +896,7 @@ class LibraryImport:
             best = ranked[0] if ranked else None
             runner = ranked[1]["score"] if len(ranked) > 1 else 0.0
             if (best and best["score"] >= AUTO_MATCH and best["score"] - runner >= AUTO_GAP
-                    and len(_WORD.findall(title.lower())) >= MIN_AUTO_WORDS):
+                    and len(title_words(title)) >= MIN_AUTO_WORDS):
                 self._network_set(item, "matched", match_source="title", paper=best["paper"], error=None)
                 return
         ranked = sorted((c for c in candidates.values() if c["score"] >= CANDIDATE_MIN),

@@ -469,7 +469,7 @@
     const meta = [String(p.published || '').slice(0, 4), p.source].filter(Boolean);
     const canRead = typeof window.PT.openReader === 'function', noSource = p.pdf === 'none', url = paperURL(p);
     const readTitle = !canRead ? '阅读器尚未加载，请刷新' : noSource ? '无 PDF 来源' : '阅读 PDF';
-    return `<div class="org-section-head org-pane-head">${button('detail-close', '关闭详情', '&#215;')}</div><h2 class="org-detail-title" data-tex>${h(p.title)}</h2><div class="org-detail-meta">${meta.map(v => `<span>${h(v)}</span>`).join('')}</div>${detailCategoriesHTML(p)}${noteHTML(p, draft, editing)}<details class="org-abstract"><summary>摘要</summary>${p.abstract ? `<p data-no-i18n data-tex>${h(p.abstract)}</p>` : '<div>暂无摘要</div>'}${inDemoPage() && p.arxiv_id ? `<div class="org-demo-note">演示用的改写摘要，原文见 <a href="https://arxiv.org/abs/${encodeURIComponent(String(p.arxiv_id))}" target="_blank" rel="noopener">arXiv</a></div>` : ''}</details><div class="org-reading-tools"><button type="button" data-action="read" data-key="${h(p.key)}" ${canRead && !noSource ? '' : 'disabled'} title="${h(readTitle)}"><img class="org-icon" src="/icons/org/book-open.svg" width="16" height="16" alt="">阅读 PDF</button>${url ? `<a href="${h(url)}" target="_blank" rel="noopener noreferrer">打开论文</a>` : ''}${p.pdf === 'local' && p.pdf_path && window.__TAURI_INTERNALS__ ? `<button type="button" data-action="reveal-pdf" data-key="${h(p.key)}">在文件夹中显示</button>` : ''}${inDemoPage() ? '' : `<button type="button" class="org-danger" data-action="unsave" data-key="${h(p.key)}">移出论文库</button>`}</div>${ai}${context}<section class="org-detail-projects" aria-label="所属项目"><span>所属项目</span><div class="org-projects">${projectTags(p)}</div></section>`;
+    return `<div class="org-section-head org-pane-head">${button('detail-close', '关闭详情', '&#215;')}</div><h2 class="org-detail-title" data-tex>${h(p.title)}</h2><div class="org-detail-meta">${meta.map(v => `<span>${h(v)}</span>`).join('')}</div>${detailCategoriesHTML(p)}${noteHTML(p, draft, editing)}<details class="org-abstract"><summary>摘要</summary>${p.abstract ? `<p data-no-i18n data-tex>${h(p.abstract)}</p>` : '<div>暂无摘要</div>'}${inDemoPage() && p.arxiv_id ? `<div class="org-demo-note">演示用的改写摘要，原文见 <a href="https://arxiv.org/abs/${encodeURIComponent(String(p.arxiv_id))}" target="_blank" rel="noopener">arXiv</a></div>` : ''}</details><div class="org-reading-tools"><button type="button" data-action="read" data-key="${h(p.key)}" ${canRead && !noSource ? '' : 'disabled'} title="${h(readTitle)}"><img class="org-icon" src="/icons/org/book-open.svg" width="16" height="16" alt="">阅读 PDF</button>${url ? `<a href="${h(url)}" target="_blank" rel="noopener noreferrer">打开论文</a>` : ''}${p.pdf === 'local' && p.pdf_path && window.__TAURI_INTERNALS__ ? `<button type="button" data-action="reveal-pdf" data-key="${h(p.key)}">在文件夹中显示</button>` : ''}${inDemoPage() ? '' : `<button type="button" data-action="rename" data-key="${h(p.key)}">重命名</button><button type="button" class="org-danger" data-action="unsave" data-key="${h(p.key)}">移出论文库</button>`}</div>${ai}${context}<section class="org-detail-projects" aria-label="所属项目"><span>所属项目</span><div class="org-projects">${projectTags(p)}</div></section>`;
   }
   function renderDetail() {
     const panel = $('.org-detail'), p = item(S.key);
@@ -1090,6 +1090,21 @@
     };
     d.showModal(); return d;
   }
+  /* 重命名: the person's own title for a paper. Only the shown title changes; the source title is kept and can be put back. */
+  function renamePaper(p) {
+    const original = p.original_title;
+    const back = original ? `<p class="org-rename-original">原题名：<span data-no-i18n>${h(original)}</span> <button type="button" class="org-link-button" data-rename-restore>恢复原题名</button></p>` : '';
+    const d = dialog('重命名', `<label>题名<textarea name="title" required maxlength="500" rows="3" data-no-i18n>${h(p.title || '')}</textarea></label>${back}`, '保存', async el => {
+      const title = el.querySelector('[name=title]').value.replace(/\s+/g, ' ').trim();
+      if (!title) throw new Error('请输入题名');
+      if (title !== p.title) await window.PT.api('/api/rename', { key: p.key, title });
+      await refresh();
+    });
+    const field = d.querySelector('[name=title]');
+    d.querySelector('[data-rename-restore]')?.addEventListener('click', () => { field.value = original; field.focus(); });
+    field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); d.querySelector('form').requestSubmit(); } });
+    field.focus(); field.select();
+  }
   function editDirection(id, parentId = null) {
     const revision = S.snapshot.revision;
     const d = directions().find(d => String(d.id) === id), excluded = d ? categoryIds(id) : new Set();
@@ -1458,6 +1473,7 @@
         }
         break;
       }
+      case 'rename': { const p = item(b.dataset.key); if (p) renamePaper(p); break; }
       case 'unsave': {
         // 移出论文库: the project in view, or in "all" every project that saved it. The PDF and notes stay.
         const p = item(b.dataset.key);

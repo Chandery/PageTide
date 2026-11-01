@@ -1238,6 +1238,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(app.unsave(body["key"], body.get("project_id")))
             except (KeyError, ValueError, TypeError) as exc:
                 return self._json({"error": str(exc)}, 400)
+        elif route == "/api/rename":
+            try:
+                self._json(app.store.rename_paper(body["key"], body["title"]))
+            except (KeyError, ValueError, TypeError) as exc:
+                return self._json({"error": str(exc)}, 400)
         elif route == "/api/pin":
             project_id = body.get("project_id")
             self._json(app.pin_terms((body.get("terms") or "").replace("，", ",").split(","), project_id))

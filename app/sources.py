@@ -9,6 +9,7 @@ import datetime
 import json
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -138,13 +139,29 @@ def title_key(text):
     return re.sub(r"[\W_]+", " ", str(text or "").lower(), flags=re.UNICODE).strip()
 
 
-def similarity(a, b):
-    """Word-set overlap, 0..1: how sure a search hit is the title that was looked for.
+_HAN = "\u3400-\u9fff\uf900-\ufaff"
+_HAN_GAP = re.compile(f"(?<=[{_HAN}])\\s+(?=[{_HAN}])")
+_TITLE_WORD = re.compile(f"[a-z0-9]+|[{_HAN}]+")
 
-    The same measure as creation-pdf.js, so the page and the importer agree on what counts as a match.
-    A run of CJK characters is one word, exactly as there."""
-    left = set(re.findall(r"[a-z0-9\u4e00-\u9fff]+", str(a or "").lower()))
-    right = set(re.findall(r"[a-z0-9\u4e00-\u9fff]+", str(b or "").lower()))
+
+def title_words(text):
+    """The words of a title for comparing it with another: Latin words and digits as they are, and Chinese as
+    overlapping character pairs (Chinese has no spaces, so a whole run would only ever match itself exactly).
+    Spaces between Chinese characters are dropped first: a PDF often breaks a title line there.
+    The same measure as creation-pdf.js, so the page and the importer agree on what counts as a match."""
+    text = _HAN_GAP.sub("", unicodedata.normalize("NFKC", str(text or "")).lower())
+    words = []
+    for run in _TITLE_WORD.findall(text):
+        if len(run) > 1 and "\u3400" <= run[0]:
+            words.extend(run[i:i + 2] for i in range(len(run) - 1))
+        else:
+            words.append(run)
+    return words
+
+
+def similarity(a, b):
+    """Word-set overlap, 0..1: how sure a search hit is the title that was looked for (see title_words)."""
+    left, right = set(title_words(a)), set(title_words(b))
     if not left or not right:
         return 0.0
     shared = len(left & right)

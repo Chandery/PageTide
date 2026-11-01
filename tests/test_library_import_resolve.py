@@ -51,7 +51,11 @@ class SimilarityTests(unittest.TestCase):
         self.assertEqual(similarity("Attention Is All You Need", "attention is all you need!"), 1.0)
         self.assertAlmostEqual(similarity("a b c d", "a b x y"), 1 / 3)
         self.assertEqual(similarity("", "x"), 0)
-        self.assertEqual(similarity("世界模型 综述", "世界模型综述"), 0)  # whole-run CJK token, like the script
+        # Chinese is compared as character pairs, like the script: a space a PDF put inside a title does not matter,
+        # and a title one word longer is still close
+        self.assertEqual(similarity("世界模型 综述", "世界模型综述"), 1.0)
+        self.assertGreater(similarity("基于深度学习的图像识别", "基于深度学习的图像识别研究"), 0.8)
+        self.assertLess(similarity("基于深度学习的图像识别", "具身智能的关键挑战和技术"), 0.1)
 
 
 class IdentifierMatchTests(Base):
@@ -206,6 +210,23 @@ class TitleMatchTests(Base):
         self.imp.resolve(self.batch_id)
         self.assertEqual(self.state(item)["state"], "matched")
         self.assertEqual(self.state(item)["paper"]["openalex_id"], "https://openalex.org/W1")
+
+    def test_a_chinese_title_is_accepted_like_an_english_one(self):
+        # a whole run of Chinese used to be one "word": no Chinese title could ever be accepted without asking
+        self.batch()
+        item = self.add({"titles": ["具身智能的关键挑战和技术"]})
+        self.client.titles["具身智能的关键挑战和技术"] = [work(1, "具身智能综述"), work(2, "具身智能的关键挑战和技术")]
+        self.imp.resolve(self.batch_id)
+        got = self.state(item)
+        self.assertEqual((got["state"], got["paper"]["openalex_id"]), ("matched", "https://openalex.org/W2"))
+
+    def test_a_chinese_title_in_the_library_is_found_despite_a_space_the_pdf_put_in_it(self):
+        self.store.upsert_papers([{"key": "k1", "title": "基于锗硅异质结双极晶体管的低噪声放大器"}], project_id=self.project)
+        self.batch()
+        item = self.add({"titles": ["基于锗硅异质结双极晶体管的 低噪声放大器"]})
+        self.imp.resolve(self.batch_id)
+        got = self.state(item)
+        self.assertEqual((got["state"], got["candidates"][0]["paper"]["key"]), ("needs_choice", "k1"))
 
     def test_a_one_word_title_is_never_accepted_on_its_own(self):
         self.batch()

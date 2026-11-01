@@ -62,6 +62,8 @@ html[data-mode="dark"] .pt-organization .org-icon, html[data-mode="dark"] .org-t
 .org-abstract summary { cursor:pointer; }
 .org-abstract p { margin-top:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .pt-organization textarea { display:block; width:100%; min-height:260px; resize:vertical; line-height:1.65; }
+.pt-organization .org-dialog textarea[name=title] { min-height:0; width:min(560px,70vw); }   /* 重命名: a title is a few lines */
+.org-rename-original { margin:8px 0 0; max-width:min(560px,70vw); color:var(--org-muted); font-size:var(--fs-sm); line-height:1.6; }
 .org-note-status { margin:8px 0; color:var(--org-muted); font-size:var(--fs-sm); overflow-wrap:anywhere; }
 .org-markdown { overflow-wrap:anywhere; line-height:1.75; min-height:60px; }
 .org-markdown p, .org-markdown h4, .org-markdown ul { margin:8px 0; }

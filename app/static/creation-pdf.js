@@ -61,7 +61,7 @@
       if (!text || !(item.height > 0) || item.y > top) continue;
       const last = lines[lines.length - 1];
       if (last && Math.abs(last.y - item.y) < Math.max(2, last.height * 0.3)) {
-        last.text += ' ' + text;           // same baseline: one line
+        last.text = join(last.text, text);   // same baseline: one line
         last.height = Math.max(last.height, item.height);
       } else {
         lines.push({text, height: item.height, y: item.y});
@@ -73,15 +73,44 @@
     let end = first;
     while (end + 1 < lines.length && lines[end + 1].height >= biggest * 0.92
            && lines[end + 1].y - lines[end].y < biggest * 2.2) end += 1;
-    const title = lines.slice(first, end + 1).map((l) => l.text).join(' ').replace(/\s+/g, ' ').trim();
-    return title.length >= 8 && title.length <= 250 ? title : null;
+    const title = lines.slice(first, end + 1).map((l) => l.text).reduce(join).replace(/\s+/g, ' ').trim();
+    return longEnough(title) && title.length <= 250 ? title : null;
   }
 
+  const HAN = '\u3400-\u9fff\uf900-\ufaff';
+  const HAN_CHAR = new RegExp(`[${HAN}]`);
+  const HAN_GAP = new RegExp(`(?<=[${HAN}])\\s+(?=[${HAN}])`, 'g');
+  const isHan = (ch) => HAN_CHAR.test(ch || '');
+  const hanCount = (text) => (String(text || '').match(new RegExp(`[${HAN}]`, 'g')) || []).length;
+
+  // Two pieces of one title: Chinese has no spaces, so a break between two Chinese characters (or next to
+  // Chinese punctuation) is closed up; anything else is a word boundary.
+  function join(left, right) {
+    const a = left.slice(-1), b = right.charAt(0);
+    const tight = (isHan(a) || /[\u3000-\u303f\uff00-\uffef]/.test(a)) && (isHan(b) || /[\u3000-\u303f\uff00-\uffef]/.test(b));
+    return tight ? left + right : `${left} ${right}`;
+  }
+
+  // Eight characters of a Latin title, or four Chinese characters (a short Chinese title is still a title).
+  const longEnough = (title) => title.length >= 8 || hanCount(title) >= 4;
+
   const GENERIC_TITLE = /^(untitled|microsoft word|document|paper|slides?|main|manuscript|\S+\.(tex|dvi|docx?|pdf))\b/i;
+  const PAGE_RANGE = /\b\d+\.\.\d+$/;   // a typesetting job name such as "10-BNSFC-2025-0025-online 1..11"
 
   function metadataTitle(info) {
     const title = String((info && info.Title) || '').replace(/\s+/g, ' ').trim();
-    return title.length >= 8 && title.length <= 250 && !GENERIC_TITLE.test(title) ? title : null;
+    return longEnough(title) && title.length <= 250 && !GENERIC_TITLE.test(title) && !PAGE_RANGE.test(title) ? title : null;
+  }
+
+  // CNKI and most Chinese sites save a paper as "题名_作者.pdf" (or "题名_作者1_作者2.pdf"): the part before the
+  // authors is the title. Only a name with Chinese in it is read this way; an English file name says too little.
+  function filenameTitle(name) {
+    let stem = String(name || '').replace(/\.pdf$/i, '').replace(/\s*[(（]\d+[)）]$/, '').trim();
+    if (hanCount(stem) < 4) return null;
+    const parts = stem.split('_');
+    if (parts.length > 1 && parts.slice(1).every((p) => p.trim().length <= 12)) stem = parts[0];
+    stem = stem.replace(/\s+/g, ' ').trim();
+    return hanCount(stem) >= 4 && stem.length <= 250 ? stem : null;
   }
 
   // What to look up, strongest first: ids found in the file (or its name), then title guesses.
@@ -91,14 +120,26 @@
     let {doi, arxiv: arxivFromDoi} = findDoi(text);
     arxiv = arxiv || arxivFromDoi;
     const titles = [];
-    for (const title of [metadataTitle(info), titleFromItems(items, pageHeight)]) {
+    let guesses = [metadataTitle(info), titleFromItems(items, pageHeight), filenameTitle(filename)];
+    // A Chinese paper's metadata title is often a job name or the English translation: the Chinese title on the
+    // page comes first, so it is the one looked up first and the one kept for an unresolved PDF.
+    if (hanCount(guesses[1]) >= 4 && hanCount(guesses[0]) < 4) guesses = [guesses[1], guesses[0], guesses[2]];
+    for (const title of guesses) {
       if (title && !titles.some((t) => similarity(t, title) > 0.9)) titles.push(title);
     }
     return {arxiv, doi, titles};
   }
 
+  // Latin words and digits as they are, Chinese as overlapping character pairs (as sources.title_words does).
   function words(text) {
-    return String(text || '').toLowerCase().match(/[a-z0-9一-鿿]+/g) || [];
+    const runs = String(text || '').normalize('NFKC').toLowerCase().replace(HAN_GAP, '')
+      .match(new RegExp(`[a-z0-9]+|[${HAN}]+`, 'g')) || [];
+    const out = [];
+    for (const run of runs) {
+      if (run.length > 1 && isHan(run[0])) for (let i = 0; i < run.length - 1; i += 1) out.push(run.slice(i, i + 2));
+      else out.push(run);
+    }
+    return out;
   }
 
   // Word-set overlap, 0..1: how sure we can be that a search hit is the title we looked for.
@@ -111,6 +152,6 @@
     return shared / (left.size + right.size - shared);
   }
 
-  return {looksLikeIdentifier, findArxivId, findDoi, arxivFromFilename, titleFromItems, metadataTitle,
-    identify, similarity};
+  return {looksLikeIdentifier, findArxivId, findDoi, arxivFromFilename, titleFromItems, metadataTitle, filenameTitle,
+    identify, similarity, words};
 });

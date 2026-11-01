@@ -337,8 +337,13 @@ class Organization:
                 AND g.action IN ('understood','too_hard'))"""):
             understood.setdefault(row[0], []).append(row[1])
         archived_pdfs = {row[0]: row[1] for row in self.conn.execute("SELECT paper_key,path FROM pdfs")}
+        originals = {}   # the source title of a paper the person renamed (db.Store.rename_paper), to offer it back
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='paper_title_originals'").fetchone():
+            originals = dict(self.conn.execute("SELECT paper_key,title FROM paper_title_originals").fetchall())
         for paper in papers:
             key = paper["key"]
+            if key in originals:
+                paper["original_title"] = originals[key]
             # local = archived and the file is still there; otherwise what a legal source allows (direct/page/none).
             path = archived_pdfs.get(key)
             paper["pdf"] = "local" if path and os.path.isfile(path) else pdf_availability(paper.get("arxiv_id"), paper.get("oa_json"))

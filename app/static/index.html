@@ -921,6 +921,13 @@ function mdInline(t) {
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
 }
 function md(text) {
+  // A formula is kept whole and out of the markdown: its * and _ are not emphasis, and a display formula may span
+  // lines. It goes back as plain text; math.js draws it where the element is marked data-tex.
+  const maths = [];
+  const source = window.PTMath ? String(text || '').replace(window.PTMath.MATH, (m) => `\u0000${maths.push(m) - 1}\u0000`) : text;
+  return mdBlocks(source).replace(/\u0000(\d+)\u0000/g, (_, i) => esc(maths[Number(i)]));
+}
+function mdBlocks(text) {
   const lines = esc(text || '').split('\n');
   let html = '', inCode = false, list = [];
   const flush = () => { if (list.length) { html += '<ul>' + list.map((x) => `<li>${x}</li>`).join('') + '</ul>'; list = []; } };
@@ -2125,7 +2132,8 @@ async function openReader(key, title, project = state.currentProject) {
     pet.sessionPromise = loadReadingSession(); await pet.sessionPromise;
     if (!current()) return;
     const L = await lib();
-    const doc = await L.getDocument({ url, standardFontDataUrl: '/vendor/pdfjs/standard_fonts/' }).promise;
+    // cMaps: a PDF whose CJK fonts are not embedded (older Chinese papers) is drawn and read only with them.
+    const doc = await L.getDocument({ url, standardFontDataUrl: '/vendor/pdfjs/standard_fonts/', cMapUrl: '/vendor/pdfjs/cmaps/', cMapPacked: true }).promise;
     if (!current()) { doc.destroy(); return; }
     const actualHash = await PTReaderSource.hash(doc);
     if (!current()) { doc.destroy(); return; }
@@ -3015,6 +3023,7 @@ function addMsg(kind, text, followups, meta) {
     }
     const body = document.createElement('div');
     body.dataset.noI18n = '';
+    body.dataset.tex = '';   // formulas in the answer are drawn with KaTeX (math.js)
     body.innerHTML = window.PT.md(text);
     el.appendChild(body);
   } else el.textContent = text;
@@ -3126,7 +3135,7 @@ async function translate(text, rect, context = '') {
     const r = await api('/api/translate', context ? { text, context } : { text });
     if (epoch !== pet.epoch || !pop.classList.contains('show')) return;
     pop.innerHTML = `<div class="tlabel">${r.demo ? '划词翻译 · 演示' : '划词翻译'}</div>
-      <div class="tbody"${r.ok && r.kind !== 'word' ? ' data-no-i18n' : ''}>${
+      <div class="tbody"${r.ok && r.kind !== 'word' ? ' data-no-i18n data-tex' : ''}>${
       !r.ok ? esc(aiFailure(r.reason)) : r.kind === 'word' && r.entry ? wordEntry(r.entry) : window.PT.md(r.translation)}</div>
       <div class="row" style="margin-top:10px">
         <button class="tiny" id="transCopy">复制</button>

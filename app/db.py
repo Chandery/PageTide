@@ -507,6 +507,35 @@ class Store:
         self.conn.execute("DELETE FROM library WHERE paper_key=?", (paper_key,))
         self.conn.commit()
 
+    TITLE_ORIGINALS = """CREATE TABLE IF NOT EXISTS paper_title_originals (
+      paper_key TEXT PRIMARY KEY REFERENCES papers(key) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      renamed_at TEXT NOT NULL)"""
+
+    def rename_paper(self, paper_key, title):
+        """The person's own name for a paper (论文库 重命名). Only the shown title changes: the key, identifiers, PDF and
+        notes stay. The title the paper had before its first rename is kept so it can be restored; renaming back to it
+        forgets the record. The table is created on first use, so no migration number is taken."""
+        title = " ".join(str(title or "").split())
+        if not title:
+            raise ValueError("题名不能为空")
+        if len(title) > 500:
+            raise ValueError("题名最多 500 个字")
+        with self._lock:
+            row = self.conn.execute("SELECT title FROM papers WHERE key=?", (paper_key,)).fetchone()
+            if not row:
+                raise ValueError("论文不存在")
+            self.conn.execute(self.TITLE_ORIGINALS)
+            self.conn.execute("INSERT OR IGNORE INTO paper_title_originals (paper_key, title, renamed_at) VALUES (?,?,?)",
+                              (paper_key, row["title"], now()))
+            original = self.conn.execute("SELECT title FROM paper_title_originals WHERE paper_key=?",
+                                         (paper_key,)).fetchone()["title"]
+            self.conn.execute("UPDATE papers SET title=? WHERE key=?", (title, paper_key))
+            if title == original:
+                self.conn.execute("DELETE FROM paper_title_originals WHERE paper_key=?", (paper_key,))
+            self.conn.commit()
+        return {"key": paper_key, "title": title, "original_title": None if title == original else original}
+
     def library(self, project_id=None):
         if project_id:
             rows = self.conn.execute(

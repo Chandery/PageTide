@@ -47,3 +47,34 @@ test('titles and abstracts are marked on every page that shows them, and those p
   assert.ok(fs.existsSync(path.join(staticDir, 'vendor/katex/fonts/KaTeX_Main-Regular.woff2')));
   assert.ok(fs.existsSync(path.join(staticDir, 'vendor/katex/LICENSE')));
 });
+
+// The reading assistant's answers are Markdown with LaTeX in them (DeepSeek writes \( \), \[ \] and $$ blocks).
+function markdown() {
+  const index = read('index.html');
+  const pick = (start, end) => index.slice(index.indexOf(start), index.indexOf(end, index.indexOf(start)));
+  const source = [pick('function mdInline(t)', 'function md(text)'), pick('function md(text)', 'const esc ='),
+    pick('const esc =', '\n\nfunction renderStats')].join('\n');
+  const ctx = { window: { PTMath } };
+  vm.createContext(ctx);
+  vm.runInContext(`${source}\nwindow.md = md;`, ctx);
+  return ctx.window.md;
+}
+
+test('an answer keeps its formulas whole through the Markdown, so math.js can draw them', () => {
+  const md = markdown();
+  assert.equal(md('面积是 $a*b*c$，**注意** \\(x_1 < x_2\\)'),
+    '<p>面积是 $a*b*c$，<strong>注意</strong> \\(x_1 &lt; x_2\\)</p>');
+  const block = md('损失函数：\n$$\nL = \\sum_i *w_i* x_i\n$$\n- 第一项');
+  assert.match(block, /<p>\$\$\nL = \\sum_i \*w_i\* x_i\n\$\$<\/p>/);
+  assert.match(block, /<ul><li>第一项<\/li><\/ul>/);
+  assert.equal(md('```\necho $HOME and $PATH\n```'), '<pre><code>echo $HOME and $PATH\n</code></pre>');
+  assert.equal(md('**粗体** 和 *斜体*'), '<p><strong>粗体</strong> 和 <em>斜体</em></p>');
+});
+
+test('answers and translations are marked for formulas and can be selected and copied', () => {
+  const index = read('index.html'), theme = read('theme.css');
+  assert.ok(index.includes("body.dataset.tex = '';"));
+  assert.ok(index.includes("' data-no-i18n data-tex' : ''"));
+  assert.match(theme, /\.plog \.msg\.user, \.plog \.msg\.ai, #transPop \.tbody \{\s*-webkit-user-select:text; user-select:text; \}/);
+  assert.ok(read('math.js').includes("document.addEventListener('copy', onCopy)"));
+});

@@ -71,3 +71,34 @@ test('similarity tells the intended paper from a near miss', () => {
   assert.ok(P.similarity('Latent World Models for Planning', 'A Survey of Reinforcement Learning') < 0.2);
   assert.equal(P.similarity('', 'x'), 0);
 });
+
+test('a Chinese title split across lines or items is closed up, and a short one still counts', () => {
+  const items = [
+    { str: '基于锗硅异质结双极晶体管的低噪声放大器', height: 22, y: 116 },
+    { str: '及其反模结构的单粒子瞬态数值仿真研究', height: 22, y: 146 },
+    { str: '黄馨雨', height: 14, y: 176 },
+  ];
+  assert.equal(P.titleFromItems(items, 842), '基于锗硅异质结双极晶体管的低噪声放大器及其反模结构的单粒子瞬态数值仿真研究');
+  const chars = ['世', '界', '模', '型'].map((str) => ({ str, height: 20, y: 100 }));
+  assert.equal(P.titleFromItems(chars, 842), '世界模型');
+  assert.equal(P.titleFromItems([{ str: 'GPT', height: 20, y: 100 }, { str: '模型', height: 20, y: 100 }], 842), null);
+});
+
+test('a Chinese page title comes before a job-name or English metadata title, and a CNKI file name is a guess', () => {
+  assert.equal(P.metadataTitle({ Title: '10-BNSFC-2025-0025-online 1..11' }), null);
+  const found = P.identify({
+    pageTexts: [''], items: [{ str: '具身智能的关键挑战和技术', height: 19.7, y: 139 }], pageHeight: 842,
+    info: { Title: 'Key challenges of embodied intelligence' }, filename: '具身智能的关键挑战和技术_郝建业_汤宏垚.pdf',
+  });
+  assert.deepEqual([...found.titles], ['具身智能的关键挑战和技术', 'Key challenges of embodied intelligence']);
+  assert.equal(P.filenameTitle('基于深度学习的图像识别研究_张三.pdf'), '基于深度学习的图像识别研究');
+  assert.equal(P.filenameTitle('世界模型综述 (1).pdf'), '世界模型综述');
+  assert.equal(P.filenameTitle('2401.12345.pdf'), null);
+});
+
+test('Chinese similarity compares character pairs, so a near title scores near and spaces do not matter', () => {
+  assert.equal(P.similarity('世界模型 综述', '世界模型综述'), 1);
+  assert.ok(P.similarity('基于深度学习的图像识别', '基于深度学习的图像识别研究') > 0.8);
+  assert.ok(P.similarity('基于深度学习的图像识别', '具身智能的关键挑战和技术') < 0.1);
+  assert.deepEqual([...P.words('世界模型 GPT-4')], ['世界', '界模', '模型', 'gpt', '4']);
+});

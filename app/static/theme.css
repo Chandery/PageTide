@@ -50,10 +50,11 @@ html[data-mode="dark"] {
 @media (min-width:2200px) { :root { --s:1.45; --wrap:2000px; } }
 @media (min-width:2800px) { :root { --s:1.8;  --wrap:2560px; } }
 
-/* Text is selected only where it is read: an abstract, the PDF page and form fields. A drag anywhere else (cards,
-   lists, buttons, the library) selects nothing. */
+/* Text is selected only where it is read: an abstract, the PDF page, the reading assistant's questions and answers,
+   a translation and form fields. A drag anywhere else (cards, lists, buttons, the library) selects nothing. */
 body { -webkit-user-select:none; user-select:none; }
-input, textarea, [contenteditable="true"], #detail .detail-section .full, .org-abstract > :not(summary), .reader .textLayer {
+input, textarea, [contenteditable="true"], #detail .detail-section .full, .org-abstract > :not(summary), .reader .textLayer,
+.plog .msg.user, .plog .msg.ai, #transPop .tbody {
   -webkit-user-select:text; user-select:text; }
 
 /* Scrollbars are hidden until a region scrolls or the pointer reaches its edge, and hide again 3 s later
@@ -102,4 +103,5 @@ input, textarea, [contenteditable="true"], #detail .detail-section .full, .org-a
 
 /* A formula in a title or an abstract (math.js, KaTeX): about the size of the text around it. */
 .tex .katex { font-size:1.05em; line-height:1; }
+.tex .katex-display { margin:.4em 0; overflow-x:auto; overflow-y:hidden; }
 .abstract-text { white-space:pre-line; }

@@ -9,6 +9,9 @@
   'use strict';
 
   const FONTS = '/vendor/pdfjs/standard_fonts/';
+  // Character maps for PDFs whose CJK fonts are not embedded (older Chinese, Japanese and Korean papers): without
+  // them pdf.js reads no text from such a page. Fetched only when a PDF names one.
+  const CMAPS = '/vendor/pdfjs/cmaps/';
   const PAGES = 2;
   let pdfjs = null;
 
@@ -28,7 +31,7 @@
   function create(loadLib, identify) {
     async function extractHints(file) {
       const lib = await loadLib();
-      const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), standardFontDataUrl: FONTS }).promise;
+      const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), standardFontDataUrl: FONTS, cMapUrl: CMAPS, cMapPacked: true }).promise;
       try {
         const texts = [];
         let items = [], pageHeight = 0;
