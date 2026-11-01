@@ -102,8 +102,9 @@ test('a Chinese PDF with a non-embedded font is read with the bundled character 
   const vendor = path.join(__dirname, '../app/static/vendor/pdfjs/');
   for (const name of ['UniGB-UCS2-H.bcmap', 'Adobe-GB1-UCS2.bcmap', 'UniCNS-UCS2-H.bcmap', 'UniJIS-UCS2-H.bcmap', 'UniKS-UCS2-H.bcmap', 'LICENSE'])
     assert.ok(fs.existsSync(path.join(vendor, 'cmaps', name)), name);
-  const pdfjs = await import(path.join(vendor, 'pdf.min.mjs'));
-  pdfjs.GlobalWorkerOptions.workerSrc = path.join(vendor, 'pdf.worker.min.mjs');
+  const { pathToFileURL } = require('node:url');   // Windows: a module is imported by file:// URL, never by D:\ path
+  const pdfjs = await import(pathToFileURL(path.join(vendor, 'pdf.min.mjs')).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(vendor, 'pdf.worker.min.mjs')).href;
   const data = () => cmapOnlyPdf('基于深度学习的图像识别方法研究');
   const text = async (options) => {
     const doc = await pdfjs.getDocument({ data: data(), verbosity: 0, ...options }).promise;
