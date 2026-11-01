@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/numbers-band-en-dark.svg">
-  <img src="docs/assets/readme/numbers-band-en-light.svg" alt="PageTide by the numbers: 0 model tokens to rank papers and learn your profile; 0 accounts, servers or telemetry; 25 MB download on Apple Silicon Macs, 17 MB on Windows; 3 paper sources: arXiv, OpenAlex and CNKI" width="880">
+  <img src="docs/assets/readme/numbers-band-en-light.svg" alt="PageTide by the numbers: 0 model tokens to rank papers and learn your profile; 0 accounts, servers or telemetry; 27 MB download on Apple Silicon Macs, 19 MB on Windows; 3 paper sources: arXiv, OpenAlex and CNKI" width="880">
 </picture>
 
 <sub>Ranking runs on your computer, without AI. Sizes are the current release downloads.</sub>
@@ -119,9 +119,9 @@ PageTide works out of the box on arXiv. Add your own keys, or switch on CNKI, fo
 
 | Platform | File |
 | --- | --- |
-| macOS (Apple Silicon) | [`PageTide-macos-arm64.zip`](https://github.com/Chandery/PageTide/releases/latest) · 25 MB |
-| macOS (Intel) | [`PageTide-macos-x64.zip`](https://github.com/Chandery/PageTide/releases/latest) · 27 MB |
-| Windows (x64) | [`PageTide_<version>_x64-setup.exe`](https://github.com/Chandery/PageTide/releases/latest) · 18 MB |
+| macOS (Apple Silicon) | [`PageTide-macos-arm64.zip`](https://github.com/Chandery/PageTide/releases/latest) · 27 MB |
+| macOS (Intel) | [`PageTide-macos-x64.zip`](https://github.com/Chandery/PageTide/releases/latest) · 29 MB |
+| Windows (x64) | [`PageTide_<version>_x64-setup.exe`](https://github.com/Chandery/PageTide/releases/latest) · 19 MB |
 
 <details>
 <summary>First launch: the app is not signed</summary>
