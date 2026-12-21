@@ -206,6 +206,10 @@ def build(date):
                                       % (esc(n["v"]), '<span class="num-u">%s</span>' % esc(n["u"]) if n.get("u") else "", esc(n["t"]))
                                       for n in t["numbers"]["items"])
         ctx["keys_html"] = "".join("<li><strong>%s</strong> %s</li>" % (k["name"], k["note"]) for k in t["get"]["keys"])
+        # newest first; each entry: version, date (YYYY-MM-DD) and one or two sentences (may hold <strong>)
+        ctx["news_html"] = "".join(
+            '<li><p class="news-head"><a href="%s/releases/tag/v%s" rel="noopener">v%s</a> <time datetime="%s">%s</time></p><p>%s</p></li>'
+            % (GITHUB, esc(n["version"]), esc(n["version"]), esc(n["date"]), esc(n["date"]), n["text"]) for n in t["get"]["news"])
         banner = ""
         if lang == "en":
             b = t["banner"]

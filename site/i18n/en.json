@@ -163,6 +163,24 @@
         "name": "arXiv",
         "note": "needs no key."
       }
+    ],
+    "news_title": "What's new",
+    "news": [
+      {
+        "version": "0.1.8",
+        "date": "2026-12-21",
+        "text": "In the PDF reader, references, figures, tables, equations and footnotes link back to where the text cites them. <strong>Back</strong> and <strong>Forward</strong> move between jumps, and links no longer cover the letters they sit on."
+      },
+      {
+        "version": "0.1.7",
+        "date": "2026-11-01",
+        "text": "Rename papers in the library and restore the original title. Chinese papers are matched on import, and older Chinese PDFs show their text."
+      },
+      {
+        "version": "0.1.6",
+        "date": "2026-10-28",
+        "text": "Citations and links work in the PDF reader, word lookup reads like a dictionary entry, and notes can mention other notes with @."
+      }
     ]
   },
   "contribute": {
