@@ -6,11 +6,18 @@
 
 ## 发一个版本
 
-1. 合并到 `main`，本地跑完 AGENTS.md 里的检查（预算、harness、单元测试、Node 测试）。
-2. 改版本号（`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`），提交，打标签并推送（标签必须等于 `v` + `tauri.conf.json` 的 version，`publish` 作业会核对）：`git tag vX.Y.Z && git push origin vX.Y.Z`。
-3. 标签推送触发 `release` 工作流：`test-windows`、`test-macos`（Python 与 Node 测试）和 `build-windows`（PyInstaller、冒烟、NSIS、校验和）、`build-macos`（arm64 与 x64 各一份：PyInstaller、冒烟、`.app`、架构与版本核对、zip、校验和）并行；全部通过后 `publish` 作业确认三个平台的文件都在，再把 `PageTide_*_x64-setup.exe`、`PageTide-macos-arm64.zip`、`PageTide-macos-x64.zip` 及各自的 `.sha256` 传到该标签的 release（release 不存在则建为**草稿**；已有同名文件会被覆盖）。也可在 Actions 页面手动运行（`workflow_dispatch`），此时只产出 artifact，不发布。
-4. 检查草稿 release 里三个平台的文件，再手动发布。
-5. 发布后更新网站：把 `site/release.json` 的 version 改成新版本，跑 `python3 site/build.py`，按实际安装包大小改 `site/i18n/*.json`、`site/template.html` 和 README 里的 MB 数，提交并推送（Vercel 随 `main` 部署）。发布前网站一直指向上一个已发布版本。
+主人说“发布”“发新版”“release”时，按下面的顺序完整执行，不跳步，不自行省略（主人 2026-12-21 定）。某一步失败就停下报告实际输出，不重试、不绕过、不降低检查。
+
+0. **前提。** 改动已合并到 `main`；本地跑完 AGENTS.md 里的检查（预算、harness、单元测试、Node 测试）全部通过；主人已试过本地体验版并确认。
+1. **推上 GitHub。** 改版本号（`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`），提交，推送 `main`，再打标签并推送（标签必须等于 `v` + `tauri.conf.json` 的 version，`publish` 作业会核对）：`git tag vX.Y.Z && git push origin vX.Y.Z`。
+2. **等各平台发布版构建成功。** 标签推送触发 `release` 工作流（见下）。用 `gh run watch <run-id>` 等它结束；任何作业失败就报告失败日志（`gh run view <run-id> --log-failed`），不发布。全部成功后核对草稿 release 里六个文件都在（三个安装包和各自的 `.sha256`），写好 release 正文（中英双语，英文在前；分“新增 / 改进 / 修复 / 说明”，说明里写未签名和未在真机验证的部分），再把草稿发布为正式版（`gh release edit vX.Y.Z --draft=false`）。
+3. **更新 README 和网站的下载链接。** `site/release.json` 的 version 改成新版本；按 release 里的实际文件大小（`gh release view vX.Y.Z --json assets`）改 README.md、README-zh.md、`site/i18n/*.json`、`site/template.html` 里的版本号和 MB 数；跑 `python3 site/build.py` 和 `python3 site/test_site.py`；提交并推送（Vercel 随 `main` 部署）。发布前网站一直指向上一个已发布版本。
+4. **新功能写进网站下载页的 news。** 这一版有新功能（release 正文的“新增”，以及主人点名的重要改进）时，在下载区的 news 列表最上面加一条：版本号、日期、一两句话说明，中英两种语言（`site/i18n/zh.json`、`en.json`），和 release 正文一致。没有新功能的修复版不加。下载区还没有 news 列表时，先建一个简洁的列表（只放最近几条，链接到全部 release），这是一次性的网站改动。
+5. **回复这一版处理的 issue 和 PR。** 对每个相关的 issue / PR，用对方使用的语言，在 GitHub 上回复对方的具体诉求：问题原因、改了什么、在哪个版本里、下载链接、怎么确认已解决；对方提出的建议没有照做的，说明怎么处理的和原因。问题已解决的 issue 关闭；PR 已合并的说明合并进了哪个版本。回复只写已核实的事实，不写没验证过的平台“已修复”。
+
+### release 工作流做什么
+
+标签推送触发 `release` 工作流：`test-windows`、`test-macos`（Python 与 Node 测试）和 `build-windows`（PyInstaller、冒烟、NSIS、校验和）、`build-macos`（arm64 与 x64 各一份：PyInstaller、冒烟、`.app`、架构与版本核对、zip、校验和）并行；全部通过后 `publish` 作业确认三个平台的文件都在，再把 `PageTide_*_x64-setup.exe`、`PageTide-macos-arm64.zip`、`PageTide-macos-x64.zip` 及各自的 `.sha256` 传到该标签的 release（release 不存在则建为**草稿**；已有同名文件会被覆盖）。也可在 Actions 页面手动运行（`workflow_dispatch`），此时只产出 artifact，不发布。
 
 ## 应用内“检查更新”依赖什么
 
