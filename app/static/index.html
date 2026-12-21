@@ -292,14 +292,28 @@
   .reader .rbody { flex:1; display:flex; min-height:0; position:relative; }
   /* The PDF's own links (citations, section references, web addresses): invisible boxes over the text, like pdf.js. */
   .reader .linkLayer { position:absolute; inset:0; pointer-events:none; }
-  /* The link's own letters turn blue, like a link on a web page: a blue block blended with "lighten" colours the dark
-     letters under it and leaves the white paper white (no wash, no box). A long vertical block (arXiv's side stamp)
-     stays plain. */
-  .reader .linkLayer a { position:absolute; pointer-events:auto; background:#2b62c9; mix-blend-mode:lighten; }
-  .reader .linkLayer a:hover { background:#123f9c; }
-  .reader .linkLayer a.plain { background:transparent; mix-blend-mode:normal; }
-  .reader #linkBack { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); z-index:3; box-shadow:var(--sh-out); }
-  .reader #linkBack[hidden] { display:none; }
+  /* The box itself stays clear, so no letter is ever covered (issue #2); the link's letters are tinted blue on the page
+     canvas (PTReaderLinks.tintLetters). Pointing at a link adds a faint wash; a tall side stamp gets none. */
+  .reader .linkLayer a { position:absolute; pointer-events:auto; border-radius:var(--r-xs); }
+  .reader .linkLayer a:hover { background:rgba(43,98,201,.12); }
+  .reader .linkLayer a.plain:hover { background:transparent; }
+  /* A citation reached from its reference glows for a moment, so the eye finds it on the page. */
+  .reader .linkflash { position:absolute; pointer-events:none; border-radius:var(--r-xs); background:rgba(43,98,201,.24);
+                       animation:linkflash 1.8s ease forwards; z-index:2; }
+  @keyframes linkflash { 0%, 55% { opacity:1; } 100% { opacity:0; } }
+  /* A reference cited in several places: where each one is, to pick from. */
+  #citePop { position:fixed; z-index:97; display:none; width:min(380px,92vw); padding:10px 8px 8px; box-sizing:border-box;
+             max-height:min(50vh,420px); overflow:auto; background:var(--base); box-shadow:var(--sh-out); border-radius:var(--r-md); }
+  #citePop.show { display:block; animation:pop .16s ease both; }
+  #citePop .tlabel { font-size:var(--fs-xs); color:var(--muted); margin:0 8px 6px; }
+  #citePop button { display:flex; gap:10px; width:100%; text-align:left; padding:7px 8px; border:0; background:none; border-radius:var(--r-sm);
+                    font:inherit; font-size:var(--fs-sm); line-height:1.5; color:inherit; cursor:pointer; box-shadow:none; white-space:normal; height:auto; }
+  #citePop button:hover, #citePop button:focus-visible { background:var(--surface-1); }
+  #citePop button b { flex:0 0 auto; font-weight:600; white-space:nowrap; }
+  #citePop button span { color:var(--muted); overflow-wrap:anywhere; }
+  /* 后退 / 前进 between link jumps: in the toolbar, never over the page. */
+  .reader .linknav { display:flex; align-items:center; gap:2px; }
+  .reader .linknav[hidden] { display:none; }
   /* Sidebar: one pill switch (the app's .seg look), then a quiet list. Plain text weight; only the current item is blue. */
   .reader .rside { width:224px; background:var(--base); border-right:1px solid var(--line); display:none; flex-direction:column; }
   .reader.side .rside { display:flex; }
@@ -800,6 +814,10 @@
     <button class="tiny ghost" id="readerToggleSide" title="缩略图与大纲">☰</button>
     <h2 id="readerTitle" data-tex></h2>
     <span class="stat" id="readerInfo"></span>
+    <div class="linknav" id="linkNav" hidden>
+      <button class="tiny ghost" id="linkPrev" type="button" title="回到跳转前的位置（⌘[ 或 Alt+←）">‹ 后退</button>
+      <button class="tiny ghost" id="linkNext" type="button" title="再次前往后退前的位置（⌘] 或 Alt+→）">前进 ›</button>
+    </div>
     <div class="zoombar">
       <button class="tiny ghost" id="zoomOut" title="缩小">−</button><span id="zoomLabel">100%</span>
       <button class="tiny ghost" id="zoomIn" title="放大">+</button>
@@ -820,7 +838,7 @@
       <div class="rpane" id="readerNotes" role="tabpanel" aria-labelledby="tabNotes" hidden></div>
     </aside>
     <div class="pages" id="readerPages"></div>
-    <button class="tiny" id="linkBack" type="button" hidden title="回到点击链接前的位置">↩ 返回原处</button>
+    <div id="citePop" role="dialog" aria-label="正文中引用它的位置"></div>
   </div>
 </div>
 
@@ -1968,7 +1986,7 @@ function lockReaderBackground() {
 }
 function closeReader() {
   R.epoch++; R.loading = false; $('#petSend').disabled = pet.busy;
-  setPetOpen(false, false); $('#transPop').classList.remove('show'); closeNote();
+  setPetOpen(false, false); $('#transPop').classList.remove('show'); closeNote(); closeCitePop();
   $('#reader').classList.add('hidden'); document.body.classList.remove('reader-open'); dockPanel(false);
   for (const [node, wasInert] of readerBackground) node.inert = wasInert;
   readerBackground.clear(); setReference(null); setAttachPage(false); hideSel();
@@ -1984,6 +2002,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     if ($('#notePop').classList.contains('show')) { closeNote(); (readerControls()[0] || $('#reader')).focus(); }
     else if ($('#transPop').classList.contains('show')) { $('#transPop').classList.remove('show'); (readerControls()[0] || $('#reader')).focus(); }
+    else if ($('#citePop').classList.contains('show')) { const from = citePopFrom; closeCitePop(); (from?.isConnected ? from : readerControls()[0] || $('#reader')).focus(); }
     else if ($('#selbar').classList.contains('show')) { hideSel(); window.getSelection()?.removeAllRanges(); (readerControls()[0] || $('#reader')).focus(); }
     else if ($('#petPanel').classList.contains('open')) setPetOpen(false);
     else if (!$('#reader').classList.contains('hidden')) closeReader();
@@ -1991,6 +2010,15 @@ document.addEventListener('keydown', event => {
     event.preventDefault(); event.stopImmediatePropagation(); return;
   }
   if ($('#reader').classList.contains('hidden')) return;
+  // 后退 / 前进 between link jumps: ⌘[ ⌘] as in Preview and Safari, Alt+← Alt+→ as in browsers on Windows.
+  const typing = document.activeElement?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+  const mods = (event.metaKey ? 'M' : '') + (event.ctrlKey ? 'C' : '') + (event.altKey ? 'A' : '') + (event.shiftKey ? 'S' : '');
+  const step = mods === 'M' && (event.key === '[' || event.key === ']') ? event.key === ']'
+    : mods === 'A' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') ? event.key === 'ArrowRight' : null;
+  if (step != null && !typing) {
+    if (linkStep(step)) { event.preventDefault(); event.stopImmediatePropagation(); }
+    return;
+  }
   if (event.key === 'Tab') {
     if ($('#notePop').contains(document.activeElement)) return;   // the note editor keeps its own tab order
     const controls = readerControls(), first = controls[0], last = controls.at(-1);
@@ -2111,11 +2139,12 @@ async function openReader(key, title, project = state.currentProject) {
   lockReaderBackground(); $('#readerBack').focus();
   R.side = true;
   if (R.observer) { R.observer.disconnect(); R.observer = null; }
-  R.doc = null; R.pages = []; R.scale = null; R.fit = true; R.jobs = new Map(); R.current = 1;
+  R.doc = null; R.pages = []; R.scale = null; R.fit = true; R.jobs = new Map(); R.current = 1; R.backLinks = null; R.texts = new Map();
+  closeCitePop();
   R.pendingZoom = null; R.renderedScale = null; R.zoomBase = null;
   let url = `/api/pdf/view?key=${encodeURIComponent(key)}` + (project === 'pt-demo' ? '&project_id=pt-demo' : '');   // the PDF is fetched by pdf.js, which sends no demo header
   R.url = url; R.key = key; R.project = project; R.sha256 = null; R.path = null;
-  hideLinkBack();   // a way back belongs to the paper it was made in
+  clearLinkHistory();   // link history belongs to the paper it was made in
   R.loading = true; $('#petSend').disabled = true;
   let prepared = null;
   try { prepared = await api('/api/pdf/prepare', { key }); } catch (e) { /* the render step reports the real failure */ }
@@ -2147,6 +2176,7 @@ async function openReader(key, title, project = state.currentProject) {
     await layoutPages();
     buildThumbs();
     buildOutline(doc, current);
+    buildBackLinks(doc, current);
     extractFulltext(key, R.doc, [...R.pages]);
   } catch (e) {
     if (!current()) return;
@@ -2358,7 +2388,7 @@ function renderPage(n, root = document, jobs = R.jobs) {
     window.PTReaderTextFit?.apply(textLayer.textDivs, textContent.items, textContent.styles);   // text over the printed letters
     try { window.PTReaderTextFit?.refine(textLayer.textDivs, canvas); } catch (e) { /* the even spacing stays */ }   // each word on its printed place
     drawNotes(pageDiv, n);
-    try { drawLinks(pageDiv, await page.getAnnotations({ intent: 'display' }), vp); } catch (e) { /* a page whose links cannot be read still reads */ }
+    try { drawLinks(pageDiv, await page.getAnnotations({ intent: 'display' }), vp, canvas, n); } catch (e) { /* a page whose links cannot be read still reads */ }
     window.PTReaderSelection?.current?.repaint();   // a page rebuilt at a new zoom keeps the selection drawn where the text now is
     return true;
   })().catch((e) => { toast(`第 ${n} 页渲染失败：${e.message}`, 'err'); return false; });
@@ -2532,42 +2562,188 @@ async function buildOutline(doc, current) {
   pane.appendChild(tree);
   markOutline();
 }
-/* The PDF's links: a citation or reference jumps inside the paper (返回原处 goes back), a web address opens outside. */
-function drawLinks(pageDiv, annotations, vp) {
+/* The PDF's links: a citation or reference jumps inside the paper (后退 / 前进 move between jumps), a web address opens outside. */
+function drawLinks(pageDiv, annotations, vp, canvas, n) {
   pageDiv.querySelector(':scope > .linkLayer')?.remove();
   const boxes = PTReaderLinks.linkBoxes(annotations, (rect) => vp.convertToViewportRectangle(rect));
-  if (!boxes.length) return;
+  if (canvas && boxes.length) PTReaderLinks.tintLetters(canvas.getContext('2d'), boxes, canvas.width / vp.width);
   const layer = document.createElement('div');
   layer.className = 'linkLayer';
+  pageDiv.linkView = { vp, canvas, n };   // kept so back links found later can be drawn on this page as rendered
   for (const b of boxes) {
     const a = document.createElement('a');
     a.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
     a.draggable = false;
-    if (b.height > 2 * b.width && b.height > 60) a.className = 'plain';   // a tall side stamp is not tinted
+    if (PTReaderLinks.isStamp(b)) a.className = 'plain';   // a tall side stamp is not tinted
     if (b.url) { a.href = b.url; a.target = '_blank'; a.rel = 'noreferrer'; a.title = b.url; }
     else { a.href = '#'; a.onclick = (e) => { e.preventDefault(); followLink(b.dest); }; }
     layer.appendChild(a);
   }
   pageDiv.appendChild(layer);
+  drawBackLinks(pageDiv);
 }
-let linkBack = null;
+
+/* Back links: the PDF links each citation to its reference but not back. Once the paper is open, every internal link
+   is read (annotations only, no model, nothing leaves the page) and grouped by where it points; the label of the entry
+   there ("[12]", "12.", a footnote number or the first word) links back to the citations. */
+async function buildBackLinks(doc, current) {
+  const L = PTReaderLinks, names = new Map(), refs = new Map(), links = [], forward = new Map();
+  const norm = (r) => [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])];
+  const where = async (dest) => {
+    let d = dest;
+    if (typeof dest === 'string') { if (!names.has(dest)) names.set(dest, await doc.getDestination(dest).catch(() => null)); d = names.get(dest); }
+    if (!Array.isArray(d) || d[0] == null) return null;
+    let index = d[0];
+    if (typeof index !== 'number') {
+      const key = `${index.num}R${index.gen}`;
+      if (!refs.has(key)) refs.set(key, await doc.getPageIndex(index).catch(() => null));
+      index = refs.get(key);
+    }
+    return index == null ? null : { page: index + 1, ...L.destPoint(d) };
+  };
+  try {
+    for (let n = 1; n <= doc.numPages; n++) {
+      const annotations = await R.pages[n - 1].getAnnotations({ intent: 'display' }).catch(() => []);
+      if (!current()) return;
+      for (const a of annotations) {
+        if (!a || a.subtype !== 'Link' || !Array.isArray(a.rect)) continue;
+        const rect = norm(a.rect);
+        if (!forward.has(n)) forward.set(n, []);
+        forward.get(n).push(rect);
+        if (L.safeUrl(a.url) || a.dest == null) continue;
+        const to = await where(a.dest);
+        if (!current()) return;
+        if (to) links.push({ page: n, rect, to, name: typeof a.dest === 'string' ? a.dest : null });
+      }
+    }
+    const byPage = new Map();
+    for (const t of L.groupTargets(links)) {
+      // a figure, table, algorithm or equation: its caption label or tag; anything else: the entry's own label
+      let kind = null;
+      for (const s of t.sources.slice(0, 5)) {
+        kind = L.targetKind(t.name, L.textAt(await pageText(s.page), s.rect));
+        if (kind) break;
+      }
+      const items = await pageText(t.page);
+      if (!current()) return;
+      const rect = !kind ? L.labelRect(items, t)
+        : kind.kind === 'page' ? null
+        : kind.kind === 'ref' ? L.labelRect(items, t, 'ref')
+        : kind.kind === 'num' || kind.kind === 'foot' ? L.numberRect(items, t, kind.num, kind.kind === 'foot') || L.labelRect(items, t, 'run')
+        : L.captionRect(items, t, kind.kind, kind.num);
+      if (!rect || (forward.get(t.page) || []).some((r) => L.overlaps(r, rect))) continue;   // the label is a link already
+      if (!byPage.has(t.page)) byPage.set(t.page, []);
+      byPage.get(t.page).push({ rect, sources: t.sources });
+    }
+    R.backLinks = byPage;
+    for (const pg of document.querySelectorAll('#readerPages .pgwrap .pg')) drawBackLinks(pg);
+  } catch (e) { /* a paper whose links cannot be read keeps its forward links */ }
+}
+async function pageText(n) {
+  if (!R.texts.has(n)) R.texts.set(n, R.pages[n - 1].getTextContent().then((c) => c.items).catch(() => []));
+  return R.texts.get(n);
+}
+function drawBackLinks(pageDiv) {
+  const view = pageDiv.linkView, layer = pageDiv.querySelector(':scope > .linkLayer');
+  if (!view || !layer) return;
+  layer.querySelectorAll(':scope > a.back').forEach((a) => a.remove());
+  const targets = R.backLinks?.get(view.n);
+  if (!targets?.length) return;
+  const boxes = targets.map((t) => {
+    const [x1, y1, x2, y2] = view.vp.convertToViewportRectangle(t.rect);
+    return { left: Math.min(x1, x2), top: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), t };
+  });
+  if (view.canvas) PTReaderLinks.tintLetters(view.canvas.getContext('2d'), boxes, view.canvas.width / view.vp.width);
+  for (const b of boxes) {
+    const a = document.createElement('a');
+    a.className = 'back'; a.href = '#'; a.draggable = false;
+    a.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+    a.title = b.t.sources.length === 1 ? '跳到正文中引用它的位置' : `正文中有 ${b.t.sources.length} 处引用它`;
+    a.onclick = (e) => { e.preventDefault(); if (b.t.sources.length === 1) jumpToCitation(b.t.sources[0]); else openCitePop(b.t, a); };
+    layer.appendChild(a);
+  }
+}
+function citationBox(s) {   // a citation's rectangle as fractions of its page, from the page's own viewport (rotation included)
+  const vp = R.pages[s.page - 1].getViewport({ scale: 1 }), [x1, y1, x2, y2] = vp.convertToViewportRectangle(s.rect);
+  return { left: Math.min(x1, x2) / vp.width, top: Math.min(y1, y2) / vp.height,
+           width: Math.abs(x2 - x1) / vp.width, height: Math.abs(y2 - y1) / vp.height };
+}
+function jumpToCitation(s) {
+  const box = $('#readerPages'), pg = box.querySelector(`.pgwrap[data-n="${s.page}"] .pg`);
+  if (!pg) return;
+  const f = citationBox(s);
+  linkHistory.jump(placeHere()); markLinkNav();
+  const y = contentTopOf(pg, box) + f.top * pg.getBoundingClientRect().height - box.clientHeight / 3;   // a third down, with its sentence above
+  box.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  const glow = document.createElement('i');
+  glow.className = 'linkflash';
+  const pct = (v) => `${(v * 100).toFixed(4)}%`;
+  glow.style.cssText = `left:${pct(f.left)};top:${pct(f.top)};width:${pct(f.width)};height:${pct(f.height)}`;
+  pg.appendChild(glow);
+  setTimeout(() => glow.remove(), 1900);
+}
+let citePopFrom = null;
+async function openCitePop(target, from) {
+  const pop = $('#citePop'), doc = R.doc;
+  citePopFrom = from;
+  pop.innerHTML = '<div class="tlabel">正文中引用它的位置</div>';
+  const rows = target.sources.map((s) => {
+    const row = document.createElement('button'), page = document.createElement('b'), line = document.createElement('span');
+    row.type = 'button'; page.textContent = `第 ${s.page} 页`; line.setAttribute('data-no-i18n', '');   // the paper's own words
+    row.append(page, line);
+    row.onclick = () => { closeCitePop(); jumpToCitation(s); };
+    pop.appendChild(row);
+    return { s, line };
+  });
+  const r = from.getBoundingClientRect();
+  pop.classList.add('show');
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+  const top = r.bottom + 6 + h <= window.innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h);
+  pop.style.left = `${left}px`; pop.style.top = `${top}px`;
+  pop.querySelector('button')?.focus({ preventScroll: true });
+  for (const { s, line } of rows) {
+    const items = await pageText(s.page);
+    if (R.doc !== doc || citePopFrom !== from) return;
+    line.textContent = PTReaderLinks.lineAround(items, s.rect);
+  }
+}
+function closeCitePop() { const pop = $('#citePop'); if (pop) { pop.classList.remove('show'); pop.innerHTML = ''; } citePopFrom = null; }
+document.addEventListener('mousedown', (e) => {
+  if ($('#citePop').classList.contains('show') && !$('#citePop').contains(e.target) && !e.target.closest?.('a.back')) closeCitePop();
+});
+const linkHistory = PTReaderLinks.createHistory();
+function placeHere() {
+  const at = currentAnchor($('#readerPages').scrollTop);
+  return { page: at.page, fraction: at.within / at.height };
+}
+function showPlace(place) {
+  const box = $('#readerPages'), wrap = place && box.querySelector(`.pgwrap[data-n="${place.page}"]`);
+  if (wrap) box.scrollTo({ top: Math.max(0, contentTopOf(wrap, box) + place.fraction * wrap.offsetHeight), behavior: 'smooth' });
+}
+function markLinkNav() {
+  $('#linkNav').hidden = !linkHistory.canBack() && !linkHistory.canForward();
+  $('#linkPrev').disabled = !linkHistory.canBack();
+  $('#linkNext').disabled = !linkHistory.canForward();
+}
 async function followLink(dest) {
-  const doc = R.doc, box = $('#readerPages');
+  const doc = R.doc;
   const to = await PTReaderLinks.resolve(doc, dest, PTReaderNotes.destTop);
   if (R.doc !== doc) return;
   if (!to) { toast('没找到这个链接指向的位置', 'warn'); return; }
-  const from = currentAnchor(box.scrollTop);
-  linkBack = { page: from.page, fraction: from.within / from.height };
+  linkHistory.jump(placeHere());
   goToPlace(to.page, to.top);
-  $('#linkBack').hidden = false;
+  markLinkNav();
 }
-function hideLinkBack() { linkBack = null; $('#linkBack').hidden = true; }
-$('#linkBack').onclick = () => {
-  const back = linkBack, box = $('#readerPages');
-  hideLinkBack();
-  const wrap = back && box.querySelector(`.pgwrap[data-n="${back.page}"]`);
-  if (wrap) box.scrollTo({ top: Math.max(0, contentTopOf(wrap, box) + back.fraction * wrap.offsetHeight), behavior: 'smooth' });
-};
+function linkStep(forward) {
+  const place = forward ? linkHistory.forward(placeHere()) : linkHistory.back(placeHere());
+  if (!place) return false;
+  showPlace(place); markLinkNav();
+  return true;
+}
+function clearLinkHistory() { linkHistory.clear(); markLinkNav(); }
+$('#linkPrev').onclick = () => linkStep(false);
+$('#linkNext').onclick = () => linkStep(true);
 function goToPlace(page, top) {
   const box = $('#readerPages'), pg = box.querySelector(`.pgwrap[data-n="${page}"] .pg`);
   if (!pg) return;
@@ -2881,6 +3057,7 @@ document.addEventListener('mousedown', (e) => {
   if ($('#notePop').classList.contains('show') && !$('#notePop').contains(e.target) && !e.target.closest?.('.pt-confirm')) closeNote();
 });
 $('#readerPages').addEventListener('scroll', () => { if (noteOpen && performance.now() - noteJump > 400) closeNote(); }, { passive: true });
+$('#readerPages').addEventListener('scroll', () => { if ($('#citePop').classList.contains('show')) closeCitePop(); }, { passive: true });   // the list belongs to a label that moved
 $('#zoomIn').onclick = () => setScale(currentScale() + 0.2);
 $('#zoomOut').onclick = () => setScale(currentScale() - 0.2);
 $('#zoomFit').onclick = async () => {
