@@ -24,6 +24,7 @@ import urllib.robotparser
 from pathlib import Path
 
 from .creation import PDF_MAX_BYTES
+from .sources import bare_arxiv_id
 
 UA = "PageTide/0.1 (local app; user-requested PDF download)"
 ROBOTS_AGENT = "PageTide"
@@ -275,8 +276,9 @@ def _certificate_problem(exc):
 def candidates(paper):
     """Ordered download candidates for a stored paper: its arXiv PDF, then OpenAlex's https links."""
     found = []
-    if paper.get("arxiv_id"):
-        found.append({"url": ARXIV_PDF.format(paper["arxiv_id"]), "kind": "arxiv", "license": None})
+    arxiv_id = bare_arxiv_id(paper.get("arxiv_id"))
+    if arxiv_id:
+        found.append({"url": ARXIV_PDF.format(arxiv_id), "kind": "arxiv", "license": None})
     try:
         oa = json.loads(paper.get("oa_json") or "null") or {}
     except ValueError:
@@ -291,7 +293,7 @@ def candidates(paper):
 
 def stem_of(paper):
     """A filesystem-safe name stem from the canonical ID."""
-    raw = paper.get("arxiv_id") or paper.get("key") or "paper"
+    raw = bare_arxiv_id(paper.get("arxiv_id")) or paper.get("key") or "paper"
     return re.sub(r"[^A-Za-z0-9._-]+", "_", raw).strip("._")[:60] or "paper"
 
 

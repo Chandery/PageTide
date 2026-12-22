@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from .sources import SourceError, source_pages
+from .sources import SourceError, bare_arxiv_id, source_pages
 
 KEY_REQUIREMENTS = ("none", "optional", "required")
 KINDS = ("auth_required", "quota_exhausted", "network_error", "unavailable", "bad_response", "invalid_input", "not_found")
@@ -178,9 +178,9 @@ def https_url(value):
 def openalex_routes(paper):
     """arXiv PDF, then the https PDF links OpenAlex reports (both fetched automatically), then its landing page."""
     routes, seen = [], set()
-    arxiv_id = paper.get("arxiv_id") if isinstance(paper, dict) else None
-    if isinstance(arxiv_id, str) and arxiv_id.strip():
-        url = f"https://arxiv.org/pdf/{arxiv_id.strip()}"
+    arxiv_id = bare_arxiv_id(paper.get("arxiv_id")) if isinstance(paper, dict) else None
+    if arxiv_id:
+        url = f"https://arxiv.org/pdf/{arxiv_id}"
         routes.append(route("arxiv_pdf", url, True, False, "arXiv"))
         seen.add(url)
     oa = paper_oa(paper)
@@ -223,8 +223,9 @@ def pdf_routes(paper):
 
 def paper_url(paper, doi_must_be_link=False):
     """The one link shown for a paper: arXiv, else its DOI, else OpenAlex, else the page of a source that reported it."""
-    if paper.get("arxiv_id"):
-        return f"https://arxiv.org/abs/{paper['arxiv_id']}"
+    arxiv_id = bare_arxiv_id(paper.get("arxiv_id"))
+    if arxiv_id:
+        return f"https://arxiv.org/abs/{arxiv_id}"
     doi = paper.get("doi") or ""
     if doi and (not doi_must_be_link or doi.startswith("http")):
         return doi

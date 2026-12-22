@@ -8,7 +8,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-from .sources import merge_oa
+from .sources import bare_arxiv_id, merge_oa
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS papers (
@@ -146,6 +146,14 @@ class Store:
             self.conn.execute("ALTER TABLE papers ADD COLUMN topic TEXT")
         if "work_type" not in columns:
             self.conn.execute("ALTER TABLE papers ADD COLUMN work_type TEXT")
+        # papers.arxiv_id is a bare id; OpenAlex's link form ("https://arxiv.org/abs/<id>") was stored as is before
+        # 2026-12-22, and a branch without that fix may still write it into a shared library, so this runs every start.
+        for key, raw in self.conn.execute(
+                "SELECT key, arxiv_id FROM papers WHERE arxiv_id LIKE '%arxiv%' OR arxiv_id LIKE '%/%/%' "
+                "OR arxiv_id LIKE '10.%' OR arxiv_id LIKE '% %'").fetchall():
+            bare = bare_arxiv_id(raw)
+            if bare != raw:
+                self.conn.execute("UPDATE papers SET arxiv_id=? WHERE key=?", (bare, key))
 
     def close(self):
         self.conn.close()
@@ -169,6 +177,8 @@ class Store:
         linked_keys = []
         for paper in papers:
             paper_project_id = paper.get("project_id") or project_id or default_project_id
+            if paper.get("arxiv_id"):
+                paper = {**paper, "arxiv_id": bare_arxiv_id(paper["arxiv_id"])}
             cur = self.conn.execute(
                 """INSERT OR IGNORE INTO papers
                    (key, openalex_id, doi, arxiv_id, title, abstract, published, source, topic, group_name, project_id, created_at)
