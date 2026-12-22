@@ -188,7 +188,7 @@ class SiteTests(unittest.TestCase):
             for img in p.imgs:
                 self.assertIn("alt", img, "img without alt on the %s page: %s" % (lang, img.get("src")))
             self.assertEqual(len(p.ids), len(set(p.ids)), "duplicate ids on " + lang)
-            for anchor in ("today", "why", "features", "numbers", "watch", "download", "contribute", "main"):
+            for anchor in ("today", "why", "assistants", "features", "numbers", "watch", "download", "contribute", "main"):
                 self.assertIn(anchor, p.ids)
         # no newspaper wording on either page
         for path in PAGES.values():
@@ -198,6 +198,9 @@ class SiteTests(unittest.TestCase):
         # screenshots follow the page language
         self.assertIn("/assets/zh-today.png", PAGES["zh"].read_text(encoding="utf-8"))
         self.assertNotIn("/assets/zh-today.png", PAGES["en"].read_text(encoding="utf-8"))
+        for name in ("assistant", "link-reader", "connect"):
+            self.assertIn("/assets/en-%s.webp" % name, PAGES["en"].read_text(encoding="utf-8"))
+            self.assertIn("/assets/zh-%s.webp" % name, PAGES["zh"].read_text(encoding="utf-8"))
         # no analytics, no third-party scripts
         for path in PAGES.values():
             for tag, attr, ref in parse(path).refs:

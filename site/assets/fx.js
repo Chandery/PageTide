@@ -16,7 +16,7 @@
     var narrow = window.matchMedia("(max-width: 640px)").matches;
 
     /* Scroll reveal: fade in and rise, siblings one after another. The class is removed afterwards so hover effects work. */
-    var targets = doc.querySelectorAll(".section-head, .profile, .stories-wrap, .showcase, .why-card, .num, .video, " +
+    var targets = doc.querySelectorAll(".section-head, .assist-top, .assist-shots, .assist-ask, .profile, .stories-wrap, .showcase, .why-card, .num, .video, " +
       ".dl-card, .first-launch, .req-cols .card, .contrib-card");
     var seen = new Map();
     Array.prototype.forEach.call(targets, function (el) {

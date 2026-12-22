@@ -181,6 +181,23 @@ p { margin: 0 0 1em; }
 }
 @keyframes feat-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
+/* AI assistants: one real answer next to four short points, then the two app screens and things to ask */
+.assist-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: center; }
+.assist figure { margin: 0; min-width: 0; }
+.assist figure a { display: block; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: var(--surface-1); box-shadow: var(--sh-2); }
+.assist figure img { width: 100%; }
+.assist figcaption { font-size: .86rem; color: var(--muted); margin-top: 12px; text-align: center; text-wrap: balance; }
+.assist-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 30px; }
+.assist-points h3 { font-size: 1.15rem; margin-bottom: 4px; }
+.assist-points p { margin: 0; color: var(--muted); font-size: .96rem; }
+/* column widths follow the two images' aspect ratios, so they end at the same height */
+.assist-shots { display: grid; grid-template-columns: minmax(0, 125fr) minmax(0, 158fr); gap: 24px; align-items: start; margin-top: 56px; }
+.assist-ask { max-width: 780px; margin: 56px auto 0; text-align: center; }
+.assist-ask h3 { font-size: 1.1rem; margin-bottom: 14px; }
+.assist-ask ul { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.assist-ask li { background: var(--surface-1); box-shadow: var(--sh-1); border-radius: var(--r-md); padding: 10px 18px; font-size: .95rem; }
+.assist-clients { margin: 0; font-size: .9rem; color: var(--muted); }
+
 /* Why */
 .why-card { max-width: 780px; margin: 0 auto; padding: 40px 44px; text-align: center; }
 .why-body { margin-top: 18px; color: var(--muted); font-size: 1.05rem; line-height: 1.75; text-align: left; }
@@ -247,10 +264,12 @@ p { margin: 0 0 1em; }
 .colophon p { margin: 0 0 6px; }
 .colophon strong { color: var(--text); }
 
+.section-head .eyebrow { margin-bottom: 8px; color: var(--accent-text); }
 :lang(zh) .hero h1, :lang(zh) .sub, :lang(zh) .section-head h2 { word-break: keep-all; }
 
 @media (max-width: 980px) {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .assist-top, .assist-shots { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .profile { position: static; }
   .showcase { grid-template-columns: minmax(0, 1fr); }
   .stage { display: none; }
@@ -274,7 +293,7 @@ p { margin: 0 0 1em; }
   .nav { gap: 0; font-size: .88rem; }
   .nav a { padding: 6px 9px; }
   .nav { flex-wrap: nowrap; }
-  .nav a[href^="https://github.com"], .nav a[href="#features"] { display: none; }   /* the hero has a GitHub button; the page is one scroll */
+  .nav a[href^="https://github.com"], .nav a[href="#features"], .nav a[href="#assistants"] { display: none; }   /* the hero has a GitHub button; the page is one scroll */
   .hero { padding-top: 44px; }
   .hero-shot { margin-top: 34px; border-radius: var(--r-md); }
   .section { padding-top: 64px; }

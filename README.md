@@ -35,6 +35,55 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 
 **Stop scrolling feeds. Start the day with papers that fit your research.** PageTide searches arXiv, OpenAlex and, if you switch it on, CNKI every morning, ranks what it finds against a research profile you can read and edit, and keeps the papers you save in a library of your own. Ranking runs on your computer without AI; AI explains your picks and answers your questions.
 
+## Use it inside your AI assistant
+
+Connect PageTide once, and the assistant you already work with (Claude desktop, Claude Code, Codex, Antigravity, or DeepSeek Harness, experimental) can read your library. It goes through a local [MCP](https://modelcontextprotocol.io) server that comes with the app.
+
+- **Ask about your own papers:** projects, profile, saved and recommended papers, today's picks and paper text. It can also tell whether you have already seen a paper, and export BibTeX.
+- **Links that open the passage:** click one in the answer and PageTide turns to that page and marks the sentence. Links can also open your profile or library.
+- **One click to connect**, from Settings.
+- **Read-only:** the assistant cannot change anything, and PageTide uploads nothing and calls no model for this.
+
+<p align="center"><img src="docs/assets/readme/en-assistant.png" alt="A real Codex answer about a paper in the demo project, with links to the passages and the profile" width="660"></p>
+<p align="center"><sub>A real answer from Codex using the demo project, unedited</sub></p>
+
+<table>
+<tr>
+<td width="44%"><img src="docs/assets/readme/en-link-reader.png" alt="PageTide's reader opened by a link, with the quoted words highlighted"></td>
+<td width="56%"><img src="docs/assets/readme/en-connect.png" alt="Settings, Connect AI assistants: one button per assistant"></td>
+</tr>
+<tr>
+<td align="center"><sub>Following a link: the quoted words are marked</sub></td>
+<td align="center"><sub>One button per assistant</sub></td>
+</tr>
+</table>
+
+### Connect it
+
+1. Open **Settings → Connect AI assistants** and turn on "Let AI assistants read PageTide".
+2. Press "Connect" next to your assistant. PageTide adds itself to that assistant's configuration (backing the file up first) and installs a Skill that tells it when to use PageTide and what it must not do (a Skill file you had edited there is backed up before it is replaced). On a Mac, move PageTide to Applications before connecting. Claude desktop, Claude Code, Codex, Antigravity and DSH are supported; "Disconnect" takes it out again.
+3. Restart the assistant and try the prompts below.
+
+Your assistant is not listed, or you prefer to write the configuration yourself: open "Set up by hand" and copy the snippet. No data of your own yet? Add `--demo` to the end of the launch arguments to try the offline demo library first.
+
+### Things to ask
+
+| You want to | Ask |
+| --- | --- |
+| Read a project against your code | "Which papers in my PageTide demo project are closest to what `model/attention.py` in this repo does?" |
+| Check your profile | "Given what this repo is working on now, which keywords should my profile add or drop?" |
+| Skip papers you have seen | "A colleague sent these (arXiv ids). Which ones have I already seen or handled in PageTide?" |
+| Today's picks | "What did PageTide recommend today, and which one helps my current experiment most?" |
+| Write related work | "Write a related-work paragraph from the papers I saved under 'Efficient attention', with BibTeX." |
+| Ask about one paper | "How does the method of “…” in my library differ from its baseline?" |
+
+**Links back into PageTide**: when the assistant talks about a detail it can add a link that opens PageTide at that page with the sentence highlighted, or jumps to a project's profile or library. Try: "Explain how “…” is trained, with a link after each point that opens the passage in PageTide." A link only navigates: it changes and downloads nothing. The link is an address on your own computer (`http://127.0.0.1:38517/...`), so chat windows keep it clickable; your browser appears for a moment and hands over to PageTide (allow it the first time it asks).
+
+> [!NOTE]
+> - Once you turn it on, what the assistant reads (projects, profile, papers) goes to the model service you use. PageTide itself sends nothing. Your notes, annotations, Q&A history and keys are never given to the assistant.
+> - Full text exists only for papers you opened in PageTide's reader; otherwise the assistant reads the local PDF or tells you it only used the abstract.
+> - Changing the profile, rating and saving papers still happens in PageTide; the assistant can only suggest.
+
 ## By the numbers
 
 <picture>
@@ -106,34 +155,6 @@ PageTide works out of the box on arXiv. Add your own keys, or switch on CNKI, fo
 3. **Create your project**: Quick start (one sentence, one AI call), AI guided (chat until the keywords feel right) or Manual (no AI).
 4. **Add your keys** in Settings if you want AI and more sources (see [Connect your services](#connect-your-services)).
 5. **Press Pick today's papers.** Save what you like, mark the rest, and watch the profile follow.
-
-## Use it from your AI assistant (experimental)
-
-Let Claude Code, Codex, Antigravity or DeepSeek Harness (DSH) read your PageTide: projects, profile, saved and recommended papers, and today's picks. PageTide serves them over [MCP](https://modelcontextprotocol.io), **read-only**: the assistant cannot change any of your data, and PageTide itself calls no model.
-
-1. Open **Settings → Connect AI assistants** and turn on "Let AI assistants read PageTide".
-2. Press "Connect" next to your assistant. PageTide adds itself to that assistant's configuration (backing the file up first) and installs a Skill that tells it when to use PageTide and what it must not do (a Skill file you had edited there is backed up before it is replaced). On a Mac, move PageTide to Applications before connecting. Claude desktop, Claude Code, Codex, Antigravity and DSH are supported; "Disconnect" takes it out again.
-3. Restart the assistant and try the prompts below.
-
-Your assistant is not listed, or you prefer to write the configuration yourself: open "Set up by hand" and copy the snippet. No data of your own yet? Add `--demo` to the end of the launch arguments to try the offline demo library first.
-
-**Links back into PageTide**: when the assistant talks about a detail it can add a link that opens PageTide at that page with the sentence highlighted, or jumps to a project's profile or library. Try: "Explain how “…” is trained, with a link after each point that opens the passage in PageTide." A link only navigates: it changes and downloads nothing. The link is an address on your own computer (`http://127.0.0.1:38517/...`), so chat windows keep it clickable; your browser appears for a moment and hands over to PageTide (allow it the first time it asks).
-
-**Things to ask**
-
-| You want to | Ask |
-| --- | --- |
-| Read a project against your code | "Which papers in my PageTide demo project are closest to what `model/attention.py` in this repo does?" |
-| Check your profile | "Given what this repo is working on now, which keywords should my profile add or drop?" |
-| Skip papers you have seen | "A colleague sent these (arXiv ids). Which ones have I already seen or handled in PageTide?" |
-| Today's picks | "What did PageTide recommend today, and which one helps my current experiment most?" |
-| Write related work | "Write a related-work paragraph from the papers I saved under 'Efficient attention', with BibTeX." |
-| Ask about one paper | "How does the method of “…” in my library differ from its baseline?" |
-
-> [!NOTE]
-> - Once you turn it on, what the assistant reads (projects, profile, papers) goes to the model service you use. PageTide itself sends nothing. Your notes, annotations, Q&A history and keys are never given to the assistant.
-> - Full text exists only for papers you opened in PageTide's reader; otherwise the assistant reads the local PDF or tells you it only used the abstract.
-> - Changing the profile, rating and saving papers still happens in PageTide; the assistant can only suggest.
 
 ## Private by design
 

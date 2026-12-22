@@ -16,6 +16,7 @@
   "skip": "跳到正文",
   "nav": {
     "label": "主导航",
+    "assistants": "AI 助手",
     "features": "功能",
     "download": "下载",
     "github": "GitHub",
@@ -35,6 +36,51 @@
     "fine": "MIT 开源 · 免注册 · 不收集数据",
     "note_default": "macOS 支持 M 系列和 Intel 芯片，Windows 需要 64 位系统。",
     "shot_alt": "PageTide 封面：贴合你研究的论文推荐，附 AI 速览、画像关键词和检索来源。"
+  },
+  "assist": {
+    "eyebrow": "新功能",
+    "title": "在你的 AI 助手里用 PageTide",
+    "lede": "连接一次，你平时用的 AI 助手就能读到你的 PageTide 论文库，还能用链接把你带回它说的那一句。",
+    "points": [
+      {
+        "title": "问你自己的论文",
+        "body": "项目、画像、收藏和推荐过的论文、今天的推荐、论文正文，助手都能读到。还能查某篇你看没看过，导出 BibTeX。"
+      },
+      {
+        "title": "点链接，跳到原文那一句",
+        "body": "点回答里的链接，PageTide 翻到那一页并标出那句话。链接也能打开画像或论文库。"
+      },
+      {
+        "title": "一键连接",
+        "body": "在 PageTide 里打开“设置 → 接入 AI 助手”，允许读取，点“连接”，再重启助手。"
+      },
+      {
+        "title": "只读，数据在本机",
+        "body": "助手改不了任何东西。PageTide 不为此上传数据，也不调用模型。助手读到的内容会发给它使用的模型服务。"
+      }
+    ],
+    "answer": {
+      "img": "assistant",
+      "caption": "Codex 用演示项目给出的真实回答",
+      "alt": "一个关于论文的问题、助手调用的 PageTide 工具，以及带原文位置链接和画像链接的简短回答。"
+    },
+    "reader": {
+      "img": "link-reader",
+      "caption": "点开链接：停在那一页，引用的词句已标出",
+      "alt": "由链接打开的 PageTide PDF 阅读器，引用的句子被标亮。"
+    },
+    "connect": {
+      "img": "connect",
+      "caption": "设置页：每个助手一个按钮",
+      "alt": "PageTide 设置页列出 Claude 桌面版、Claude Code、Codex 和 Antigravity，各有连接或断开按钮。"
+    },
+    "prompts_title": "可以这样问",
+    "prompts": [
+      "PageTide 今天给我推荐了什么？哪篇对我现在的实验最有用？",
+      "同事发来这几个 arXiv 编号，哪些我已经看过了？",
+      "对照这个仓库现在在做的事，我的画像该加、该删哪些关键词？"
+    ],
+    "clients": "支持 Claude 桌面版、Claude Code、Codex、Antigravity 和 DeepSeek Harness（实验性）。"
   },
   "demo": {
     "title": "试一试：改画像，看排序",

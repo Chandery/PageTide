@@ -31,7 +31,7 @@
 <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/site.css?v=558e1454">
+<link rel="stylesheet" href="/assets/site.css?v=5cb824c6">
 <script>(function(d){if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("fx");setTimeout(function(){if(!d.dataset.fxReady)d.classList.remove("fx")},3000)}})(document.documentElement)</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "PageTide", "description": "PageTide is an open-source research assistant that learns your research profile and recommends new papers daily. No account, no telemetry. macOS and Windows.", "url": "https://pagetide.chandery.org/", "applicationCategory": "ProductivityApplication", "operatingSystem": "macOS, Windows", "softwareVersion": "0.1.8", "inLanguage": ["en", "zh-Hans"], "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide-macos-arm64.zip", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pagetide.chandery.org/assets/og.png", "author": {"@type": "Person", "name": "Chandery"}, "sameAs": ["https://github.com/Chandery/PageTide"], "codeRepository": "https://github.com/Chandery/PageTide"}</script>
 </head>
@@ -48,6 +48,7 @@
       </picture>
     </a>
     <nav class="nav" aria-label="Main navigation">
+      <a href="#assistants">AI assistants</a>
       <a href="#features">Features</a>
       <a href="#download">Download</a>
       <a href="https://github.com/Chandery/PageTide" rel="noopener">GitHub</a>
@@ -80,6 +81,24 @@
       <img src="/assets/cover.jpg" width="1920" height="1080" fetchpriority="high" decoding="async" alt="PageTide: papers that fit your research. Today's picks with AI previews, the profile keywords behind them and the open sources PageTide searches.">
     </picture>
   </figure></div>
+</section>
+
+<section class="section assist" id="assistants" aria-labelledby="assist-title">
+  <header class="section-head">
+    <p class="eyebrow">New</p>
+    <h2 id="assist-title">Use PageTide inside your AI assistant</h2>
+    <p class="lede">Connect it once, and the assistant you already work with can read your PageTide library and send you back to the exact line it is talking about.</p>
+  </header>
+  <div class="assist-top">
+    <figure class="assist-answer"><a href="/assets/en-assistant.png"><picture><source type="image/webp" srcset="/assets/en-assistant.webp"><img src="/assets/en-assistant.png" width="1520" height="1192" loading="lazy" decoding="async" alt="A question about a paper, the PageTide tools the assistant called, and its short answer with links to the passages and to the profile."></picture></a><figcaption>A real answer from Codex, using the demo project</figcaption></figure>
+    <ul class="assist-points"><li><h3>Ask about your own papers</h3><p>It reads your projects, profile, saved and recommended papers, today’s picks and paper text. It can tell whether you have already seen a paper, and export BibTeX.</p></li><li><h3>Links that open the passage</h3><p>Click a link in the answer and PageTide turns to that page and marks the sentence. Links can also open your profile or library.</p></li><li><h3>One click to connect</h3><p>In PageTide, open Settings → Connect AI assistants, allow access, press Connect, then restart the assistant.</p></li><li><h3>Read-only, on your computer</h3><p>The assistant cannot change anything. PageTide uploads nothing and calls no model for this. What the assistant reads does go to the model service it uses.</p></li></ul>
+  </div>
+  <div class="assist-shots"><figure class="assist-reader"><a href="/assets/en-link-reader.png"><picture><source type="image/webp" srcset="/assets/en-link-reader.webp"><img src="/assets/en-link-reader.png" width="2400" height="1920" loading="lazy" decoding="async" alt="PageTide’s PDF reader opened by a link, with the quoted sentence highlighted."></picture></a><figcaption>Following a link: the page opens with the quoted words marked</figcaption></figure><figure class="assist-connect"><a href="/assets/en-connect.png"><picture><source type="image/webp" srcset="/assets/en-connect.webp"><img src="/assets/en-connect.png" width="1504" height="995" loading="lazy" decoding="async" alt="PageTide settings listing Claude desktop, Claude Code, Codex and Antigravity, each with a Connect or Disconnect button."></picture></a><figcaption>Settings: one button per assistant</figcaption></figure></div>
+  <div class="assist-ask">
+    <h3>Things to ask</h3>
+    <ul><li>What did PageTide recommend today, and which one helps my current experiment most?</li><li>A colleague sent these arXiv ids. Which ones have I already seen?</li><li>Given what this repo is doing now, which keywords should my profile add or drop?</li></ul>
+    <p class="assist-clients">Works with Claude desktop, Claude Code, Codex, Antigravity and DeepSeek Harness (experimental).</p>
+  </div>
 </section>
 
 <section class="section features" id="features" aria-labelledby="col-title">
@@ -224,12 +243,12 @@
   <p>Thank you to arXiv for use of its open access interoperability.</p>
 </footer>
 
-<script type="application/json" id="demo-i18n">{"lang": "en", "ui": {"strong": "strong", "weak": "weak", "off": "off", "tag_aria": "{tag}: {weight}. Press to change the weight.", "remove": "Remove {tag}", "matched": "Matched", "nothing": "Nothing matches the profile, so the papers are in library order.", "unmatched": "No paper in this demo library mentions “{tags}”. The app searches arXiv, OpenAlex and CNKI for real.", "announce": "Ranking updated. {list}", "reset_done": "Profile reset. {list}", "added": "Added {tag}.", "removed": "Removed {tag}.", "max": "The demo holds up to 12 keywords.", "dupe": "{tag} is already in the profile.", "load_failed": "The demo could not load its papers.", "et_al": "et al.", "colon": ": ", "weight_word": "weight", "examples": ["robot", "protein", "climate", "reinforcement learning", "graph neural network", "diffusion", "quantum", "causal inference"], "nomatch_label": "no match", "example_aria": "Add {tag} to the profile"}, "initial_ids": ["2307.08621", "2205.01068", "2212.10560", "2104.14294", "2009.14794"], "default_tags": [{"text": "transformer", "w": "strong"}, {"text": "language model", "w": "strong"}, {"text": "vision", "w": "weak"}, {"text": "efficient attention", "w": "weak"}, {"text": "alignment", "w": "weak"}], "papers_url": "/assets/papers.json?v=558e1454"}</script>
+<script type="application/json" id="demo-i18n">{"lang": "en", "ui": {"strong": "strong", "weak": "weak", "off": "off", "tag_aria": "{tag}: {weight}. Press to change the weight.", "remove": "Remove {tag}", "matched": "Matched", "nothing": "Nothing matches the profile, so the papers are in library order.", "unmatched": "No paper in this demo library mentions “{tags}”. The app searches arXiv, OpenAlex and CNKI for real.", "announce": "Ranking updated. {list}", "reset_done": "Profile reset. {list}", "added": "Added {tag}.", "removed": "Removed {tag}.", "max": "The demo holds up to 12 keywords.", "dupe": "{tag} is already in the profile.", "load_failed": "The demo could not load its papers.", "et_al": "et al.", "colon": ": ", "weight_word": "weight", "examples": ["robot", "protein", "climate", "reinforcement learning", "graph neural network", "diffusion", "quantum", "causal inference"], "nomatch_label": "no match", "example_aria": "Add {tag} to the profile"}, "initial_ids": ["2307.08621", "2205.01068", "2212.10560", "2104.14294", "2009.14794"], "default_tags": [{"text": "transformer", "w": "strong"}, {"text": "language model", "w": "strong"}, {"text": "vision", "w": "weak"}, {"text": "efficient attention", "w": "weak"}, {"text": "alignment", "w": "weak"}], "papers_url": "/assets/papers.json?v=5cb824c6"}</script>
 <script type="application/json" id="site-i18n">{"dl_mac": "Download for macOS (Apple Silicon)", "dl_mac_intel": "Download for macOS (Intel)", "dl_win": "Download for Windows (x64)", "copy": "Open on a computer", "copied": "Link copied. Open it on your Mac or PC.", "copy_failed": "Copy this address: ", "note_mac_unknown": "Apple Silicon (M1 or later). On an Intel Mac, get the Intel build below.", "note_mac_arm": "Apple Silicon detected · 27 MB", "note_mac_intel": "Intel Mac detected · 29 MB", "note_win": "Windows x64 · 19 MB · first launch needs “More info → Run anyway”", "note_mobile": "PageTide is a desktop app for macOS and Windows.", "other_os": "Also available for {other}.", "mac": "macOS", "win": "Windows", "share_title": "PageTide", "lang": "en", "mac_url": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide-macos-arm64.zip", "win_url": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide_0.1.8_x64-setup.exe"}</script>
-<script src="/assets/platform.js?v=558e1454" defer></script>
-<script src="/assets/site.js?v=558e1454" defer></script>
-<script src="/assets/rank.js?v=558e1454" defer></script>
-<script src="/assets/demo.js?v=558e1454" defer></script>
-<script src="/assets/fx.js?v=558e1454" defer></script>
+<script src="/assets/platform.js?v=5cb824c6" defer></script>
+<script src="/assets/site.js?v=5cb824c6" defer></script>
+<script src="/assets/rank.js?v=5cb824c6" defer></script>
+<script src="/assets/demo.js?v=5cb824c6" defer></script>
+<script src="/assets/fx.js?v=5cb824c6" defer></script>
 </body>
 </html>

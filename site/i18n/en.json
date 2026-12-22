@@ -16,6 +16,7 @@
   "skip": "Skip to content",
   "nav": {
     "label": "Main navigation",
+    "assistants": "AI assistants",
     "features": "Features",
     "download": "Download",
     "github": "GitHub",
@@ -35,6 +36,51 @@
     "fine": "MIT · No account · No telemetry",
     "note_default": "macOS: Apple Silicon or Intel. Windows: x64.",
     "shot_alt": "PageTide: papers that fit your research. Today's picks with AI previews, the profile keywords behind them and the open sources PageTide searches."
+  },
+  "assist": {
+    "eyebrow": "New",
+    "title": "Use PageTide inside your AI assistant",
+    "lede": "Connect it once, and the assistant you already work with can read your PageTide library and send you back to the exact line it is talking about.",
+    "points": [
+      {
+        "title": "Ask about your own papers",
+        "body": "It reads your projects, profile, saved and recommended papers, today’s picks and paper text. It can tell whether you have already seen a paper, and export BibTeX."
+      },
+      {
+        "title": "Links that open the passage",
+        "body": "Click a link in the answer and PageTide turns to that page and marks the sentence. Links can also open your profile or library."
+      },
+      {
+        "title": "One click to connect",
+        "body": "In PageTide, open Settings → Connect AI assistants, allow access, press Connect, then restart the assistant."
+      },
+      {
+        "title": "Read-only, on your computer",
+        "body": "The assistant cannot change anything. PageTide uploads nothing and calls no model for this. What the assistant reads does go to the model service it uses."
+      }
+    ],
+    "answer": {
+      "img": "assistant",
+      "caption": "A real answer from Codex, using the demo project",
+      "alt": "A question about a paper, the PageTide tools the assistant called, and its short answer with links to the passages and to the profile."
+    },
+    "reader": {
+      "img": "link-reader",
+      "caption": "Following a link: the page opens with the quoted words marked",
+      "alt": "PageTide’s PDF reader opened by a link, with the quoted sentence highlighted."
+    },
+    "connect": {
+      "img": "connect",
+      "caption": "Settings: one button per assistant",
+      "alt": "PageTide settings listing Claude desktop, Claude Code, Codex and Antigravity, each with a Connect or Disconnect button."
+    },
+    "prompts_title": "Things to ask",
+    "prompts": [
+      "What did PageTide recommend today, and which one helps my current experiment most?",
+      "A colleague sent these arXiv ids. Which ones have I already seen?",
+      "Given what this repo is doing now, which keywords should my profile add or drop?"
+    ],
+    "clients": "Works with Claude desktop, Claude Code, Codex, Antigravity and DeepSeek Harness (experimental)."
   },
   "demo": {
     "title": "Try the profile",

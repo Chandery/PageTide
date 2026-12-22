@@ -48,6 +48,7 @@
       </picture>
     </a>
     <nav class="nav" aria-label="{{nav.label}}">
+      <a href="#assistants">{{nav.assistants}}</a>
       <a href="#features">{{nav.features}}</a>
       <a href="#download">{{nav.download}}</a>
       <a href="https://github.com/Chandery/PageTide" rel="noopener">{{nav.github}}</a>
@@ -80,6 +81,24 @@
       <img src="/assets/cover.jpg" width="1920" height="1080" fetchpriority="high" decoding="async" alt="{{hero.shot_alt}}">
     </picture>
   </figure></div>
+</section>
+
+<section class="section assist" id="assistants" aria-labelledby="assist-title">
+  <header class="section-head">
+    <p class="eyebrow">{{assist.eyebrow}}</p>
+    <h2 id="assist-title">{{assist.title}}</h2>
+    <p class="lede">{{assist.lede}}</p>
+  </header>
+  <div class="assist-top">
+    {{assist_answer_html}}
+    <ul class="assist-points">{{assist_points_html}}</ul>
+  </div>
+  <div class="assist-shots">{{assist_shots_html}}</div>
+  <div class="assist-ask">
+    <h3>{{assist.prompts_title}}</h3>
+    <ul>{{assist_prompts_html}}</ul>
+    <p class="assist-clients">{{assist.clients}}</p>
+  </div>
 </section>
 
 <section class="section features" id="features" aria-labelledby="col-title">

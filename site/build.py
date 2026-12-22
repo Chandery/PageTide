@@ -202,6 +202,18 @@ def build(date):
                        for n, it in enumerate(t["features"]["items"]))
         ctx["features_html"] = ('<div class="feat-list">%s</div><div class="stage"><div class="caps">%s</div><div class="window">%s</div></div>'
                                 % ("".join(feats), caps, "".join(panels)))
+        def shot(item, cls):
+            base = "/assets/%s-%s" % (lang, item["img"])
+            w, h = png_size(HERE / "assets" / ("%s-%s.png" % (lang, item["img"])))
+            # linked to the full-size image: on a phone the text inside a screenshot is too small to read
+            return ('<figure class="%s"><a href="%s.png"><picture><source type="image/webp" srcset="%s.webp"><img src="%s.png" width="%d" '
+                    'height="%d" loading="lazy" decoding="async" alt="%s"></picture></a><figcaption>%s</figcaption></figure>'
+                    % (cls, base, base, base, w, h, esc(item["alt"]), item["caption"]))
+        assist = t["assist"]
+        ctx["assist_answer_html"] = shot(assist["answer"], "assist-answer")
+        ctx["assist_points_html"] = "".join('<li><h3>%s</h3><p>%s</p></li>' % (p["title"], p["body"]) for p in assist["points"])
+        ctx["assist_shots_html"] = shot(assist["reader"], "assist-reader") + shot(assist["connect"], "assist-connect")
+        ctx["assist_prompts_html"] = "".join("<li>%s</li>" % p for p in assist["prompts"])
         ctx["numbers_html"] = "".join('<li class="num"><span class="num-v">%s%s</span><span class="num-t">%s</span></li>'
                                       % (esc(n["v"]), '<span class="num-u">%s</span>' % esc(n["u"]) if n.get("u") else "", esc(n["t"]))
                                       for n in t["numbers"]["items"])

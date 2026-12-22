@@ -26,7 +26,8 @@ def webp(src, dst, width, quality=92):
 def main():
     OUT.mkdir(exist_ok=True)
     for lang in ("en", "zh"):
-        for name in ("today", "reader-ask", "profile", "graph", "import", "weekly"):
+        for name in ("today", "reader-ask", "profile", "graph", "import", "weekly",
+                     "assistant", "link-reader", "connect"):
             f = f"{lang}-{name}.png"
             shutil.copy2(README / f, OUT / f)
             webp(README / f, OUT / f.replace(".png", ".webp"), 1600)   # full source width: sharp on 2x screens

@@ -31,7 +31,7 @@
 <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/site.css?v=558e1454">
+<link rel="stylesheet" href="/assets/site.css?v=5cb824c6">
 <script>(function(d){if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("fx");setTimeout(function(){if(!d.dataset.fxReady)d.classList.remove("fx")},3000)}})(document.documentElement)</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "PageTide", "description": "每天从新论文里，挑出和你研究方向对得上的几篇。开源免费，免注册，不收集数据，支持 macOS 和 Windows。", "url": "https://pagetide.chandery.org/zh/", "applicationCategory": "ProductivityApplication", "operatingSystem": "macOS, Windows", "softwareVersion": "0.1.8", "inLanguage": ["en", "zh-Hans"], "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide-macos-arm64.zip", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pagetide.chandery.org/assets/og.png", "author": {"@type": "Person", "name": "Chandery"}, "sameAs": ["https://github.com/Chandery/PageTide"], "codeRepository": "https://github.com/Chandery/PageTide"}</script>
 </head>
@@ -48,6 +48,7 @@
       </picture>
     </a>
     <nav class="nav" aria-label="主导航">
+      <a href="#assistants">AI 助手</a>
       <a href="#features">功能</a>
       <a href="#download">下载</a>
       <a href="https://github.com/Chandery/PageTide" rel="noopener">GitHub</a>
@@ -80,6 +81,24 @@
       <img src="/assets/cover.jpg" width="1920" height="1080" fetchpriority="high" decoding="async" alt="PageTide 封面：贴合你研究的论文推荐，附 AI 速览、画像关键词和检索来源。">
     </picture>
   </figure></div>
+</section>
+
+<section class="section assist" id="assistants" aria-labelledby="assist-title">
+  <header class="section-head">
+    <p class="eyebrow">新功能</p>
+    <h2 id="assist-title">在你的 AI 助手里用 PageTide</h2>
+    <p class="lede">连接一次，你平时用的 AI 助手就能读到你的 PageTide 论文库，还能用链接把你带回它说的那一句。</p>
+  </header>
+  <div class="assist-top">
+    <figure class="assist-answer"><a href="/assets/zh-assistant.png"><picture><source type="image/webp" srcset="/assets/zh-assistant.webp"><img src="/assets/zh-assistant.png" width="1520" height="1142" loading="lazy" decoding="async" alt="一个关于论文的问题、助手调用的 PageTide 工具，以及带原文位置链接和画像链接的简短回答。"></picture></a><figcaption>Codex 用演示项目给出的真实回答</figcaption></figure>
+    <ul class="assist-points"><li><h3>问你自己的论文</h3><p>项目、画像、收藏和推荐过的论文、今天的推荐、论文正文，助手都能读到。还能查某篇你看没看过，导出 BibTeX。</p></li><li><h3>点链接，跳到原文那一句</h3><p>点回答里的链接，PageTide 翻到那一页并标出那句话。链接也能打开画像或论文库。</p></li><li><h3>一键连接</h3><p>在 PageTide 里打开“设置 → 接入 AI 助手”，允许读取，点“连接”，再重启助手。</p></li><li><h3>只读，数据在本机</h3><p>助手改不了任何东西。PageTide 不为此上传数据，也不调用模型。助手读到的内容会发给它使用的模型服务。</p></li></ul>
+  </div>
+  <div class="assist-shots"><figure class="assist-reader"><a href="/assets/zh-link-reader.png"><picture><source type="image/webp" srcset="/assets/zh-link-reader.webp"><img src="/assets/zh-link-reader.png" width="2400" height="1920" loading="lazy" decoding="async" alt="由链接打开的 PageTide PDF 阅读器，引用的句子被标亮。"></picture></a><figcaption>点开链接：停在那一页，引用的词句已标出</figcaption></figure><figure class="assist-connect"><a href="/assets/zh-connect.png"><picture><source type="image/webp" srcset="/assets/zh-connect.webp"><img src="/assets/zh-connect.png" width="1504" height="952" loading="lazy" decoding="async" alt="PageTide 设置页列出 Claude 桌面版、Claude Code、Codex 和 Antigravity，各有连接或断开按钮。"></picture></a><figcaption>设置页：每个助手一个按钮</figcaption></figure></div>
+  <div class="assist-ask">
+    <h3>可以这样问</h3>
+    <ul><li>PageTide 今天给我推荐了什么？哪篇对我现在的实验最有用？</li><li>同事发来这几个 arXiv 编号，哪些我已经看过了？</li><li>对照这个仓库现在在做的事，我的画像该加、该删哪些关键词？</li></ul>
+    <p class="assist-clients">支持 Claude 桌面版、Claude Code、Codex、Antigravity 和 DeepSeek Harness（实验性）。</p>
+  </div>
 </section>
 
 <section class="section features" id="features" aria-labelledby="col-title">
@@ -224,12 +243,12 @@
   <p>感谢 arXiv 开放的论文接口（Thank you to arXiv for use of its open access interoperability.）</p>
 </footer>
 
-<script type="application/json" id="demo-i18n">{"lang": "zh", "ui": {"strong": "强", "weak": "弱", "off": "关", "tag_aria": "{tag}：{weight}。点一下可以切换权重。", "remove": "移除 {tag}", "matched": "命中", "nothing": "画像里的词都没命中，先按原顺序显示。", "unmatched": "演示库里没有论文提到“{tags}”。实际应用会实时检索 arXiv、OpenAlex 和知网。", "announce": "排序已更新：{list}", "reset_done": "画像已恢复默认：{list}", "added": "已加入“{tag}”。", "removed": "已移除“{tag}”。", "max": "演示里最多放 12 个关键词。", "dupe": "“{tag}”已经在画像里了。", "load_failed": "演示数据没加载出来，刷新试试。", "et_al": "等", "colon": "：", "weight_word": "权重", "examples": ["robot", "protein", "climate", "reinforcement learning", "graph neural network", "diffusion", "quantum", "causal inference"], "nomatch_label": "没找到", "example_aria": "把“{tag}”加进画像"}, "initial_ids": ["2307.08621", "2205.01068", "2212.10560", "2104.14294", "2009.14794"], "default_tags": [{"text": "transformer", "w": "strong"}, {"text": "language model", "w": "strong"}, {"text": "vision", "w": "weak"}, {"text": "efficient attention", "w": "weak"}, {"text": "alignment", "w": "weak"}], "papers_url": "/assets/papers.json?v=558e1454"}</script>
+<script type="application/json" id="demo-i18n">{"lang": "zh", "ui": {"strong": "强", "weak": "弱", "off": "关", "tag_aria": "{tag}：{weight}。点一下可以切换权重。", "remove": "移除 {tag}", "matched": "命中", "nothing": "画像里的词都没命中，先按原顺序显示。", "unmatched": "演示库里没有论文提到“{tags}”。实际应用会实时检索 arXiv、OpenAlex 和知网。", "announce": "排序已更新：{list}", "reset_done": "画像已恢复默认：{list}", "added": "已加入“{tag}”。", "removed": "已移除“{tag}”。", "max": "演示里最多放 12 个关键词。", "dupe": "“{tag}”已经在画像里了。", "load_failed": "演示数据没加载出来，刷新试试。", "et_al": "等", "colon": "：", "weight_word": "权重", "examples": ["robot", "protein", "climate", "reinforcement learning", "graph neural network", "diffusion", "quantum", "causal inference"], "nomatch_label": "没找到", "example_aria": "把“{tag}”加进画像"}, "initial_ids": ["2307.08621", "2205.01068", "2212.10560", "2104.14294", "2009.14794"], "default_tags": [{"text": "transformer", "w": "strong"}, {"text": "language model", "w": "strong"}, {"text": "vision", "w": "weak"}, {"text": "efficient attention", "w": "weak"}, {"text": "alignment", "w": "weak"}], "papers_url": "/assets/papers.json?v=5cb824c6"}</script>
 <script type="application/json" id="site-i18n">{"dl_mac": "下载 macOS 版（M 系列芯片）", "dl_mac_intel": "下载 macOS 版（Intel 芯片）", "dl_win": "下载 Windows 版（64 位）", "copy": "去电脑上打开", "copied": "链接已复制，到 Mac 或 Windows 电脑上打开即可。", "copy_failed": "复制这个网址：", "note_mac_unknown": "适用于 M 系列芯片（M1 及以后）的 Mac。Intel 芯片请在下方下载 Intel 版。", "note_mac_arm": "已识别为 M 系列芯片的 Mac · 27 MB", "note_mac_intel": "已识别为 Intel 芯片的 Mac · 29 MB", "note_win": "Windows 64 位 · 19 MB · 第一次打开时点“更多信息 → 仍要运行”", "note_mobile": "PageTide 是桌面应用，支持 macOS 和 Windows。", "other_os": "也有 {other} 版。", "mac": "macOS", "win": "Windows", "share_title": "PageTide", "lang": "zh", "mac_url": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide-macos-arm64.zip", "win_url": "https://github.com/Chandery/PageTide/releases/latest/download/PageTide_0.1.8_x64-setup.exe"}</script>
-<script src="/assets/platform.js?v=558e1454" defer></script>
-<script src="/assets/site.js?v=558e1454" defer></script>
-<script src="/assets/rank.js?v=558e1454" defer></script>
-<script src="/assets/demo.js?v=558e1454" defer></script>
-<script src="/assets/fx.js?v=558e1454" defer></script>
+<script src="/assets/platform.js?v=5cb824c6" defer></script>
+<script src="/assets/site.js?v=5cb824c6" defer></script>
+<script src="/assets/rank.js?v=5cb824c6" defer></script>
+<script src="/assets/demo.js?v=5cb824c6" defer></script>
+<script src="/assets/fx.js?v=5cb824c6" defer></script>
 </body>
 </html>
