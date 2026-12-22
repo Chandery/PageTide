@@ -2645,6 +2645,9 @@ async function showLinkedPlace(n, quote) {
   const wrap = box.querySelector(`.pgwrap[data-n="${n}"]`);
   if (!wrap) return { page: false, quote: false };
   const rendered = await renderPage(n, box);
+  // A layout rebuild restores the old reading position in its next animation frame; scrolling before that frame
+  // was undone, so the mark was drawn off screen (found while taking the 1.0 screenshots).
+  await afterPaints(2);
   if (epoch !== R.epoch || !wrap.isConnected) return null;
   R.mark = quote ? { page: n, quote } : null;
   const pageDiv = wrap.querySelector('.pg'), marked = rendered && drawMark(pageDiv, n);

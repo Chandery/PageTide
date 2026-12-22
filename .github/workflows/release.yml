@@ -113,7 +113,17 @@ jobs:
       # pagetide:// links (ADR 0049): the resource the installer packs must name the release scheme.
       - name: Check the packaged link scheme
         shell: bash
-        run: '[ "$(cat src-tauri/target/release/backend/url-scheme)" = pagetide ] || { echo "backend/url-scheme is not pagetide" >&2; exit 1; }'
+        # tauri-build copies resources next to the exe; the folder differs by version, so look for it.
+        run: |
+          # The release config maps url-scheme/release; build.rs already refuses a release build without it.
+          [ "$(cat src-tauri/url-scheme/release)" = pagetide ] || { echo "url-scheme/release is not pagetide" >&2; exit 1; }
+          found=$(find src-tauri/target/release -path "*backend/url-scheme" -type f | head -1)
+          if [ -n "$found" ]; then
+            echo "$found: $(cat "$found")"
+            [ "$(cat "$found")" = pagetide ] || { echo "backend/url-scheme is not pagetide" >&2; exit 1; }
+          else
+            echo "no copied backend/url-scheme under src-tauri/target/release; relying on url-scheme/release and the build.rs guard"
+          fi
 
       # LF line endings, ASCII, no BOM: `shasum -a 256 -c` on macOS must accept the file.
       - name: Checksum

@@ -367,6 +367,25 @@ test('a PDF that only the built-in preview can show is not called a missing page
   assert.strictEqual(await context.showLinkedPlace(3, null), null);
 });
 
+test('the linked place is scrolled to after a pending layout restore, so the mark ends up on screen', async () => {
+  const frames = [];
+  const box = { clientHeight: 600, scrollTop: 0, scrollTo({ top }) { this.scrollTop = top; } };
+  const pageDiv = { querySelector: () => ({}) };
+  const wrap = { isConnected: true, querySelector: () => pageDiv };
+  box.querySelector = () => wrap;
+  const context = vm.createContext({
+    R: { epoch: 1, doc: {} }, $: () => box,
+    renderPage: async () => { frames.push(() => { box.scrollTop = 22; }); return true; },   // the layout's restore frame
+    afterPaints: async () => { while (frames.length) frames.shift()(); },
+    drawMark: () => true, contentTopOf: () => 1000, markCurrent: () => {},
+  });
+  vm.runInContext(between(read('index.html'), 'async function showLinkedPlace(', '/* The PDF\'s links'), context);
+  const shown = await context.showLinkedPlace(2, 'x');
+  while (frames.length) frames.shift()();
+  assert.deepStrictEqual({ page: shown.page, quote: shown.quote }, { page: true, quote: true });
+  assert.strictEqual(box.scrollTop, 800);
+});
+
 test('a question about a linked paper stores its text first, then sends', async () => {
   const html = read('index.html');
   const order = [], pet = { key: 'k', project: 'p', epoch: 0, busy: false, sessionPromise: null, referenceIdentity: null };
