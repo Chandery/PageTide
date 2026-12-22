@@ -175,13 +175,28 @@ def normalize_title(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# Everything that may stand before an arXiv id in a link or DOI; stripped repeatedly, so a doubled prefix goes too.
+_ARXIV_PREFIX = re.compile(r"^(?:https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf)/|https?://(?:dx\.)?doi\.org/"
+                           r"|10\.48550/|arxiv[:.])", re.I)
+
+
+def bare_arxiv_id(value):
+    """The bare arXiv id ("2612.26898", "2612.26898v2", "math/0501001") from that id or any link/DOI form of it
+    (OpenAlex's ids.arxiv is "https://arxiv.org/abs/<id>"); None for a blank value."""
+    text, previous = str(value or "").strip(), None
+    while text != previous:
+        previous, text = text, _ARXIV_PREFIX.sub("", text, count=1)
+    text = re.sub(r"(?:\.pdf)?/*$", "", text, flags=re.I)
+    return text or None
+
+
 def ids_of(work):
     ids = work.get("ids") or {}
     doi = work.get("doi") or ""
     return {
         "openalex_id": work.get("id"),
         "doi": doi,
-        "arxiv_id": ids.get("arxiv") or (doi.rsplit("arxiv.", 1)[-1] if "arxiv." in doi else None),
+        "arxiv_id": bare_arxiv_id(ids.get("arxiv") or (doi.rsplit("arxiv.", 1)[-1] if "arxiv." in doi else None)),
     }
 
 
