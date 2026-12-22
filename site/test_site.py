@@ -181,8 +181,8 @@ class SiteTests(unittest.TestCase):
                     out.add(p + k)
             return out
         self.assertEqual(keys(en), keys(zh))
-        self.assertEqual(len(en["features"]["items"]), 6)
-        self.assertEqual(len(zh["features"]["items"]), 6)
+        self.assertEqual(len(en["features"]["items"]), 7)
+        self.assertEqual(len(zh["features"]["items"]), 7)
         for lang, path in PAGES.items():
             p = parse(path)
             for img in p.imgs:
@@ -206,6 +206,25 @@ class SiteTests(unittest.TestCase):
             for tag, attr, ref in parse(path).refs:
                 if tag == "script":
                     self.assertTrue(ref.startswith("/assets/"), ref)
+
+    def test_every_supported_assistant_is_listed_in_both_languages(self):
+        source = (REPO / "app" / "mcp_connect.py").read_text(encoding="utf-8")   # read, not imported: it pulls in the app
+        ids = re.findall(r'\("(\w+)",', re.search(r"^CLIENTS = .*?\)\)$", source, re.S | re.M).group(0))
+        self.assertEqual(ids, [a[0] for a in build.ASSISTANTS], "update ASSISTANTS in build.py and both READMEs")
+        for lang, path in PAGES.items():
+            text = path.read_text(encoding="utf-8")
+            for cid, img, en, zh in build.ASSISTANTS:
+                # the assistant section, the feature card (narrow screens) and the feature caption (wide screens)
+                self.assertEqual(text.count('data-client="%s"' % cid), 3, "%s: %s" % (lang, cid))
+                self.assertIn(en if lang == "en" else zh, text)
+                self.assertTrue((HERE / "assets" / "agents" / img).exists(), img)
+            self.assertEqual(text.count('class="agent-note">%s<' % ("experimental" if lang == "en" else "实验性")), 3)
+        for readme, mark in (("README.md", "experimental"), ("README-zh.md", "实验性")):
+            text = (REPO / readme).read_text(encoding="utf-8")
+            for cid, img, en, zh in build.ASSISTANTS:
+                self.assertIn(zh if "zh" in readme else en, text, readme)
+                self.assertIn("docs/assets/readme/agents/" + img, text, readme)
+            self.assertIn(mark, text)
 
     def test_demo_data(self):
         data = json.loads((HERE / "assets/papers.json").read_text(encoding="utf-8"))

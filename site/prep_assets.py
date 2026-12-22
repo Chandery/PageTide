@@ -31,6 +31,11 @@ def main():
             f = f"{lang}-{name}.png"
             shutil.copy2(README / f, OUT / f)
             webp(README / f, OUT / f.replace(".png", ".webp"), 1600)   # full source width: sharp on 2x screens
+    # assistant marks, where each comes from: docs/assets/readme/agents/SOURCES.md
+    (OUT / "agents").mkdir(exist_ok=True)
+    for f in sorted((README / "agents").iterdir()):
+        if f.suffix in (".svg", ".png"):
+            shutil.copy2(f, OUT / "agents" / f.name)
     cover = MAIN / ".local/readme-video/pagetide-x30-cover.png"          # the promo cover, 1920x1080, the hero image
     webp(cover, OUT / "cover.webp", 1920, 90)
     Image.open(cover).convert("RGB").save(OUT / "cover.jpg", "JPEG", quality=90, optimize=True, progressive=True)

@@ -37,7 +37,23 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 
 ## Use it inside your AI assistant
 
-Connect PageTide once, and the assistant you already work with (Claude desktop, Claude Code, Codex, Antigravity, or DeepSeek Harness, experimental) can read your library. It goes through a local [MCP](https://modelcontextprotocol.io) server that comes with the app.
+Connect PageTide once, and the assistant you already work with can read your library. It goes through a local [MCP](https://modelcontextprotocol.io) server that comes with the app.
+
+### Supported assistants
+
+<table>
+<tr>
+<td align="center"><img src="docs/assets/readme/agents/claude.svg" width="24" height="24" alt="Claude Desktop"><br>Claude Desktop</td>
+<td align="center"><img src="docs/assets/readme/agents/claude.svg" width="24" height="24" alt="Claude Code"><br>Claude Code</td>
+<td align="center"><img src="docs/assets/readme/agents/codex.png" width="24" height="24" alt="Codex"><br>Codex</td>
+<td align="center"><img src="docs/assets/readme/agents/antigravity.png" width="24" height="24" alt="Antigravity"><br>Antigravity</td>
+<td align="center"><img src="docs/assets/readme/agents/deepseek.svg" width="24" height="24" alt="DeepSeek Harness (DSH)"><br>DeepSeek Harness (DSH)<br><sub>experimental</sub></td>
+</tr>
+</table>
+
+Any other MCP client can be [set up by hand](#connect-it).
+
+<sub>Names and logos belong to their owners; PageTide is not affiliated with them.</sub>
 
 - **Ask about your own papers:** projects, profile, saved and recommended papers, today's picks and paper text. It can also tell whether you have already seen a paper, and export BibTeX.
 - **Links that open the passage:** click one in the answer and PageTide turns to that page and marks the sentence. Links can also open your profile or library.
@@ -61,7 +77,7 @@ Connect PageTide once, and the assistant you already work with (Claude desktop, 
 ### Connect it
 
 1. Open **Settings → Connect AI assistants** and turn on "Let AI assistants read PageTide".
-2. Press "Connect" next to your assistant. PageTide adds itself to that assistant's configuration (backing the file up first) and installs a Skill that tells it when to use PageTide and what it must not do (a Skill file you had edited there is backed up before it is replaced). On a Mac, move PageTide to Applications before connecting. Claude desktop, Claude Code, Codex, Antigravity and DSH are supported; "Disconnect" takes it out again.
+2. Press "Connect" next to your assistant. PageTide adds itself to that assistant's configuration (backing the file up first) and installs a Skill that tells it when to use PageTide and what it must not do (a Skill file you had edited there is backed up before it is replaced). On a Mac, move PageTide to Applications before connecting. "Disconnect" takes it out again.
 3. Restart the assistant and try the prompts below.
 
 Your assistant is not listed, or you prefer to write the configuration yourself: open "Set up by hand" and copy the snippet. No data of your own yet? Add `--demo` to the end of the launch arguments to try the offline demo library first.
@@ -94,6 +110,16 @@ Your assistant is not listed, or you prefer to write the configuration yourself:
 <sub>Ranking runs on your computer, without AI. Sizes are the current release downloads.</sub>
 
 ## Features
+
+**Use it from your AI assistant.** Connect with one click, ask about your own library, and follow links that open the exact passage ([details](#use-it-inside-your-ai-assistant)). Supported assistants:
+
+<p><img src="docs/assets/readme/agents/claude.svg" width="20" height="20" alt="Claude Desktop" align="top">&nbsp;Claude Desktop &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/claude.svg" width="20" height="20" alt="Claude Code" align="top">&nbsp;Claude Code &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/codex.png" width="20" height="20" alt="Codex" align="top">&nbsp;Codex &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/antigravity.png" width="20" height="20" alt="Antigravity" align="top">&nbsp;Antigravity &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/deepseek.svg" width="20" height="20" alt="DeepSeek Harness (DSH)" align="top">&nbsp;DeepSeek Harness (DSH) (experimental)</p>
+
+Any other MCP client can be [set up by hand](#connect-it).
 
 **Daily picks, explained.** Each morning a short list of new papers ranked against your profile. Every card has a one-line AI preview: what the paper says and why it matters to you. Save it, or mark it **Not interested** or **Too hard** in one click.
 

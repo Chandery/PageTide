@@ -80,7 +80,10 @@
       "同事发来这几个 arXiv 编号，哪些我已经看过了？",
       "对照这个仓库现在在做的事，我的画像该加、该删哪些关键词？"
     ],
-    "clients": "支持 Claude 桌面版、Claude Code、Codex、Antigravity 和 DeepSeek Harness（实验性）。"
+    "clients": "其他支持 MCP 的客户端可以手动配置。",
+    "trademarks": "名称和标志归各自所有者；PageTide 与这些公司无隶属关系。",
+    "supported_label": "支持的助手",
+    "experimental": "实验性"
   },
   "demo": {
     "title": "试一试：改画像，看排序",
@@ -316,6 +319,14 @@
         "title": "每周一份周报",
         "body": "这周收藏了什么、跳过了什么、哪些方向在升温，一目了然。",
         "icon": "chart-column"
+      },
+      {
+        "img": "link-reader",
+        "alt": "由 AI 助手给出的链接打开的 PageTide 阅读器，引用的句子已标亮。",
+        "title": "在 AI 助手里用 PageTide",
+        "body": "一键连接，问自己论文库里的事，点链接直接跳到原文那一句。",
+        "icon": "external-link",
+        "agents": true
       }
     ]
   }

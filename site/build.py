@@ -29,6 +29,14 @@ DEFAULT_TAGS = [("transformer", "strong"), ("language model", "strong"), ("visio
                 ("efficient attention", "weak"), ("alignment", "weak")]
 INITIAL_IDS = ["2307.08621", "2205.01068", "2212.10560", "2104.14294", "2009.14794"]
 
+# The assistants the app connects to (app/mcp_connect.py CLIENTS): id, icon file, English name, Chinese name. tests check the ids.
+ASSISTANTS = [("claude_desktop", "claude.svg", "Claude Desktop", "Claude 桌面版"),
+              ("claude_code", "claude.svg", "Claude Code", "Claude Code"),
+              ("codex", "codex.png", "Codex", "Codex"),
+              ("antigravity", "antigravity.png", "Antigravity", "Antigravity"),
+              ("dsh", "deepseek.svg", "DeepSeek Harness (DSH)", "DeepSeek Harness（DSH）")]
+EXPERIMENTAL = {"dsh"}
+
 
 def esc(s):
     return html.escape(str(s), quote=True)
@@ -134,6 +142,16 @@ def story_html(p, rank, lang, ui):
                esc(p["id"]), esc(p["title"]), esc(first), esc(p["preview"][lang])))
 
 
+def assistants_html(lang, label, experimental):
+    """One row of icon + name. Spans only, so it can sit inside a paragraph or a button; the icon is decoration (alt="")."""
+    items = []
+    for cid, img, en, zh in ASSISTANTS:
+        note = ' <span class="agent-note">%s</span>' % esc(experimental) if cid in EXPERIMENTAL else ""
+        items.append('<span class="agent" role="listitem" data-client="%s"><img src="/assets/agents/%s" width="20" height="20" alt="">'
+                     '<span>%s%s</span></span>' % (cid, img, esc(en if lang == "en" else zh), note))
+    return '<span class="agents" role="list" aria-label="%s">%s</span>' % (esc(label), "".join(items))
+
+
 def render(tpl, ctx):
     def sub(m):
         key = m.group(1)
@@ -186,6 +204,9 @@ def build(date):
             % (esc(x), esc(ui["example_aria"].format(tag=x)), esc(x)) for x in ui["examples"])
         ctx["demo.library_note"] = ctx["demo.library_note"].replace("{n}", str(len(papers)))
         ctx["editorial_html"] = "".join("<p>%s</p>" % para for para in t["editorial"]["body"])
+        assist = t["assist"]
+        agents = assistants_html(lang, assist["supported_label"], assist["experimental"])
+        ctx["assist_agents_html"] = agents
         feats, panels = [], []
         for n, it in enumerate(t["features"]["items"]):
             base = "/assets/%s-%s" % (lang, it["img"])
@@ -193,12 +214,13 @@ def build(date):
             pic = ('<picture><source type="image/webp" srcset="%s.webp"><img src="%s.png" width="%d" height="%d" '
                    'loading="lazy" decoding="async" alt="%s"></picture>' % (base, base, w, h, esc(it["alt"])))
             on = n == 0
+            row = agents if it.get("agents") else ""
             feats.append('<button type="button" class="feat card%s" data-i="%d" aria-pressed="%s">'
                          '<span class="feat-icon">%s</span><span class="feat-body"><strong>%s</strong><span>%s</span></span>'
-                         '<span class="feat-shot">%s</span></button>'
-                         % (" active" if on else "", n, "true" if on else "false", icon(it["icon"]), it["title"], it["body"], pic))
+                         '%s<span class="feat-shot">%s</span></button>'
+                         % (" active" if on else "", n, "true" if on else "false", icon(it["icon"]), it["title"], it["body"], row, pic))
             panels.append('<div class="shot%s" data-i="%d"%s>%s</div>' % (" active" if on else "", n, "" if on else ' aria-hidden="true"', pic))
-        caps = "".join('<p class="cap%s" data-i="%d"%s>%s</p>' % (" active" if n == 0 else "", n, "" if n == 0 else ' aria-hidden="true"', it["body"])
+        caps = "".join('<p class="cap%s" data-i="%d"%s>%s</p>' % (" active" if n == 0 else "", n, "" if n == 0 else ' aria-hidden="true"', it["body"] + (agents if it.get("agents") else ""))
                        for n, it in enumerate(t["features"]["items"]))
         ctx["features_html"] = ('<div class="feat-list">%s</div><div class="stage"><div class="caps">%s</div><div class="window">%s</div></div>'
                                 % ("".join(feats), caps, "".join(panels)))
@@ -209,7 +231,6 @@ def build(date):
             return ('<figure class="%s"><a href="%s.png"><picture><source type="image/webp" srcset="%s.webp"><img src="%s.png" width="%d" '
                     'height="%d" loading="lazy" decoding="async" alt="%s"></picture></a><figcaption>%s</figcaption></figure>'
                     % (cls, base, base, base, w, h, esc(item["alt"]), item["caption"]))
-        assist = t["assist"]
         ctx["assist_answer_html"] = shot(assist["answer"], "assist-answer")
         ctx["assist_points_html"] = "".join('<li><h3>%s</h3><p>%s</p></li>' % (p["title"], p["body"]) for p in assist["points"])
         ctx["assist_shots_html"] = shot(assist["reader"], "assist-reader") + shot(assist["connect"], "assist-connect")

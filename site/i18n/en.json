@@ -80,7 +80,10 @@
       "A colleague sent these arXiv ids. Which ones have I already seen?",
       "Given what this repo is doing now, which keywords should my profile add or drop?"
     ],
-    "clients": "Works with Claude desktop, Claude Code, Codex, Antigravity and DeepSeek Harness (experimental)."
+    "clients": "Any other MCP client can be set up by hand.",
+    "trademarks": "Names and logos belong to their owners; PageTide is not affiliated with them.",
+    "supported_label": "Supported assistants",
+    "experimental": "experimental"
   },
   "demo": {
     "title": "Try the profile",
@@ -316,6 +319,14 @@
         "title": "A weekly report",
         "body": "What you saved, what you skipped and which directions grew this week, so the shape of your reading is visible.",
         "icon": "chart-column"
+      },
+      {
+        "img": "link-reader",
+        "alt": "PageTide’s reader opened by a link from an assistant, with the quoted sentence highlighted.",
+        "title": "Use it from your AI assistant",
+        "body": "Connect with one click, ask about your own library, and follow links that open the exact passage.",
+        "icon": "external-link",
+        "agents": true
       }
     ]
   }

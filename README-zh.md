@@ -37,7 +37,23 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 
 ## 在你的 AI 助手里用 PageTide
 
-连接一次，你平时用的 AI 助手（Claude 桌面版、Claude Code、Codex、Antigravity，DeepSeek Harness 为实验性支持）就能读到你的论文库。走的是随应用附带的本机 [MCP](https://modelcontextprotocol.io) 服务。
+连接一次，你平时用的 AI 助手就能读到你的论文库。走的是随应用附带的本机 [MCP](https://modelcontextprotocol.io) 服务。
+
+### 支持的助手
+
+<table>
+<tr>
+<td align="center"><img src="docs/assets/readme/agents/claude.svg" width="24" height="24" alt="Claude 桌面版"><br>Claude 桌面版</td>
+<td align="center"><img src="docs/assets/readme/agents/claude.svg" width="24" height="24" alt="Claude Code"><br>Claude Code</td>
+<td align="center"><img src="docs/assets/readme/agents/codex.png" width="24" height="24" alt="Codex"><br>Codex</td>
+<td align="center"><img src="docs/assets/readme/agents/antigravity.png" width="24" height="24" alt="Antigravity"><br>Antigravity</td>
+<td align="center"><img src="docs/assets/readme/agents/deepseek.svg" width="24" height="24" alt="DeepSeek Harness（DSH）"><br>DeepSeek Harness（DSH）<br><sub>实验性</sub></td>
+</tr>
+</table>
+
+其他支持 MCP 的客户端可以[手动配置](#怎么连接)。
+
+<sub>名称和标志归各自所有者；PageTide 与这些公司无隶属关系。</sub>
 
 - **问你自己的论文：** 项目、画像、收藏和推荐过的论文、今天的推荐、论文正文。还能查某篇你看没看过，导出 BibTeX。
 - **点链接跳到原文那一句：** 点回答里的链接，PageTide 翻到那一页并标出那句话。链接也能打开画像或论文库。
@@ -61,7 +77,7 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 ### 怎么连接
 
 1. 打开 **设置 → 接入 AI 助手**，打开“允许 AI 助手读取 PageTide”。
-2. 在下面的列表里点你用的助手旁边的“连接”。PageTide 把自己加进那个助手的配置（改文件前先备份），并装上 Skill，告诉助手什么时候用 PageTide、哪些事不能做（那里如果有你改过的 Skill 文件，会先备份再替换）。Mac 上请先把 PageTide 移到“应用程序”再连接。支持 Claude 桌面版、Claude Code、Codex、Antigravity 和 DSH；不想要了点“断开”。
+2. 在下面的列表里点你用的助手旁边的“连接”。PageTide 把自己加进那个助手的配置（改文件前先备份），并装上 Skill，告诉助手什么时候用 PageTide、哪些事不能做（那里如果有你改过的 Skill 文件，会先备份再替换）。Mac 上请先把 PageTide 移到“应用程序”再连接。不想要了点“断开”。
 3. 重启助手，试着问它下面这些。
 
 列表里没有你的助手，或想自己写配置：展开“手动配置”复制那段内容。还没有自己的数据？在启动参数末尾加上 `--demo`，就能先用离线演示库试。
@@ -94,6 +110,16 @@ https://github.com/user-attachments/assets/f112d8d3-b9d1-4974-911c-ac7c90770422
 <sub>排序在你的电脑上完成，不用 AI。安装包大小以当前发布版为准。</sub>
 
 ## 功能
+
+**在 AI 助手里用 PageTide。** 一键连接，问自己论文库里的事，点链接直接跳到原文那一句（[详情](#在你的-ai-助手里用-pagetide)）。支持的助手：
+
+<p><img src="docs/assets/readme/agents/claude.svg" width="20" height="20" alt="Claude 桌面版" align="top">&nbsp;Claude 桌面版 &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/claude.svg" width="20" height="20" alt="Claude Code" align="top">&nbsp;Claude Code &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/codex.png" width="20" height="20" alt="Codex" align="top">&nbsp;Codex &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/antigravity.png" width="20" height="20" alt="Antigravity" align="top">&nbsp;Antigravity &nbsp;·&nbsp;
+<img src="docs/assets/readme/agents/deepseek.svg" width="20" height="20" alt="DeepSeek Harness（DSH）" align="top">&nbsp;DeepSeek Harness（DSH）（实验性）</p>
+
+其他支持 MCP 的客户端可以[手动配置](#怎么连接)。
 
 **每日推荐，附带讲解。** 每天早上按你的画像排好一小份新论文。每张卡片都有一句 AI 速览：这篇讲了什么、和你有什么关系。觉得有用就收藏，不想看就点**不感兴趣**或**太难**，一键完成。
 
