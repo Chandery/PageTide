@@ -37,8 +37,8 @@ DEMO_MODEL = "demo"     # the `model` of a pre-written preview in the summaries 
 
 # Routes that always use the person's real data directory, with or without the demo header.
 REAL_ONLY_EXACT = frozenset({"/api/settings", "/api/user_settings", "/api/ai-test", "/api/source-test", "/api/data-location",
-                             "/api/export", "/api/cache", "/api/onboarding"})
-REAL_ONLY_PREFIXES = ("/api/update",)
+                             "/api/export", "/api/cache", "/api/onboarding", "/api/mcp"})
+REAL_ONLY_PREFIXES = ("/api/update", "/api/mcp/")
 # What the demo may do. Everything else under the demo is blocked.
 ALLOWED_GET = frozenset({"/api/home", "/api/state", "/api/profile", "/api/profile/insights", "/api/profile/evidence",
                          "/api/library", "/api/organization", "/api/paper", "/api/qa", "/api/qa/session", "/api/fulltext",

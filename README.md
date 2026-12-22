@@ -107,6 +107,32 @@ PageTide works out of the box on arXiv. Add your own keys, or switch on CNKI, fo
 4. **Add your keys** in Settings if you want AI and more sources (see [Connect your services](#connect-your-services)).
 5. **Press Pick today's papers.** Save what you like, mark the rest, and watch the profile follow.
 
+## Use it from your AI assistant (experimental)
+
+Let Claude Code, Codex, Antigravity or DeepSeek Harness (DSH) read your PageTide: projects, profile, saved and recommended papers, and today's picks. PageTide serves them over [MCP](https://modelcontextprotocol.io), **read-only**: the assistant cannot change any of your data, and PageTide itself calls no model.
+
+1. Open **Settings → Connect AI assistants** and turn on "Let AI assistants read PageTide".
+2. Press "Connect" next to your assistant. PageTide adds itself to that assistant's configuration (backing the file up first) and installs a Skill that tells it when to use PageTide and what it must not do (a Skill file you had edited there is backed up before it is replaced). On a Mac, move PageTide to Applications before connecting. Claude desktop, Claude Code, Codex, Antigravity and DSH are supported; "Disconnect" takes it out again.
+3. Restart the assistant and try the prompts below.
+
+Your assistant is not listed, or you prefer to write the configuration yourself: open "Set up by hand" and copy the snippet. No data of your own yet? Add `--demo` to the end of the launch arguments to try the offline demo library first.
+
+**Things to ask**
+
+| You want to | Ask |
+| --- | --- |
+| Read a project against your code | "Which papers in my PageTide demo project are closest to what `model/attention.py` in this repo does?" |
+| Check your profile | "Given what this repo is working on now, which keywords should my profile add or drop?" |
+| Skip papers you have seen | "A colleague sent these (arXiv ids). Which ones have I already seen or handled in PageTide?" |
+| Today's picks | "What did PageTide recommend today, and which one helps my current experiment most?" |
+| Write related work | "Write a related-work paragraph from the papers I saved under 'Efficient attention', with BibTeX." |
+| Ask about one paper | "How does the method of “…” in my library differ from its baseline?" |
+
+> [!NOTE]
+> - Once you turn it on, what the assistant reads (projects, profile, papers) goes to the model service you use. PageTide itself sends nothing. Your notes, annotations, Q&A history and keys are never given to the assistant.
+> - Full text exists only for papers you opened in PageTide's reader; otherwise the assistant reads the local PDF or tells you it only used the abstract.
+> - Changing the profile, rating and saving papers still happens in PageTide; the assistant can only suggest.
+
 ## Private by design
 
 > [!NOTE]

@@ -119,6 +119,10 @@ def main():
     if sys.argv[1:2] == ["--organization-worker"]:
         from .organization_worker import main as run_worker
         return run_worker(sys.argv[2:])
+    if sys.argv[1:2] == ["--mcp"]:
+        # Read-only MCP over stdio (ADR 0048): before the instance lock, so it works with the app open or closed.
+        from .mcp_server import main as run_mcp
+        return run_mcp(sys.argv[2:])
     resources = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
     root = choose_data_root(os.environ)
     root.mkdir(parents=True, exist_ok=True, mode=0o700)

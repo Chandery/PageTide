@@ -95,6 +95,26 @@
     [data-pt-status] { margin-top: 0; font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); }
     [data-pt-status]:empty { display: none; }
     .field.stack > [data-pt-status] { margin-top: calc(-2px * var(--s)); }
+    /* — connect AI assistants: a switch, then (when on) one row per assistant; snippets sit behind a disclosure — */
+    .mcp-note { grid-column: 1 / -1; margin-top: calc(6px * var(--s)); font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); line-height: 1.65; }
+    .mcp-clients { display: flex; flex-direction: column; width: 100%; }
+    .mcp-client { display: flex; align-items: center; gap: calc(12px * var(--s)); padding: calc(10px * var(--s)) 0; }
+    .mcp-client + .mcp-client { border-top: 1px solid var(--line); }
+    .mcp-client > span:first-child { flex: 1; min-width: 0; }
+    .mcp-state { font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); }
+    .mcp-client button { min-width: calc(76px * var(--s)); }
+    .mcp-empty { font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); }
+    .mcp-manual { width: 100%; }
+    .mcp-manual summary { cursor: pointer; font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); }
+    .mcp-manual[open] > :not(summary) { margin-top: calc(10px * var(--s)); }
+    .mcp-tabs { display: flex; flex-wrap: wrap; gap: calc(8px * var(--s)); }
+    .mcp-tabs button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+    .mcp-snippet { width: 100%; margin: 0; padding: calc(12px * var(--s)) calc(14px * var(--s)); background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: var(--r-sm); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(var(--fs-sm) * var(--s));
+      color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .mcp-how { display: flex; align-items: center; justify-content: space-between; gap: calc(12px * var(--s)); width: 100%; font-size: calc(var(--fs-sm) * var(--s)); color: var(--muted); }
+    .mcp-skill-row { display: flex; flex-wrap: wrap; gap: calc(10px * var(--s)); align-items: center; }
+    .mcp-skill-row [data-pt-status] { flex: 1 1 100%; }
     /* — data sources: the switch row, then the key line under it — */
     .source-row .source-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--s)); margin-top: calc(12px * var(--s)); }
     .source-row .source-key input[type="password"] { flex: 1 1 calc(220px * var(--s)); width: auto; }
@@ -277,6 +297,43 @@
         <div class="field">
           <label for="routeBeta">打开学习图模式（beta）</label>
           <div class="control"><input type="checkbox" id="routeBeta" class="switch"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>接入 AI 助手</h2>
+      <div class="card">
+        <div class="field">
+          <label for="mcpEnabled">允许 AI 助手读取 PageTide</label>
+          <div class="control"><input type="checkbox" id="mcpEnabled" class="switch" data-live></div>
+          <div class="mcp-note">打开后，你的 AI 助手（Claude Code、Codex 等）能读到项目、画像和论文，这些内容会发给你使用的模型服务。PageTide 本身不发送任何东西，也不能被助手修改。</div>
+        </div>
+        <div id="mcpBody" hidden>
+          <div class="field stack">
+            <div class="mcp-clients" id="mcpClients"></div>
+            <div id="mcpStatus" data-pt-status role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="field stack">
+            <details class="mcp-manual" id="mcpManual">
+              <summary>手动配置</summary>
+              <div class="mcp-tabs" id="mcpTabs" role="group" aria-label="助手">
+                <button type="button" id="mcpTab_claude_code" data-client="claude_code">Claude Code</button>
+                <button type="button" id="mcpTab_codex" data-client="codex">Codex</button>
+                <button type="button" id="mcpTab_antigravity" data-client="antigravity">Antigravity</button>
+                <button type="button" id="mcpTab_dsh" data-client="dsh">DSH（实验性）</button>
+              </div>
+              <pre class="mcp-snippet" id="mcpSnippet" data-no-i18n></pre>
+              <div class="mcp-how"><span id="mcpHow"></span><button type="button" id="mcpCopyBtn">复制</button></div>
+              <div id="mcpCopyStatus" data-pt-status role="status" aria-live="polite" aria-atomic="true"></div>
+              <div class="mcp-skill-row">
+                <button type="button" id="mcpSkillClaude" data-target="claude_code">装到 Claude Code</button>
+                <button type="button" id="mcpSkillAgents" data-target="agents">装到 Codex / Antigravity</button>
+                <div id="mcpSkillStatus" data-pt-status role="status" aria-live="polite" aria-atomic="true"></div>
+              </div>
+              <div class="mcp-note">还没有数据？先用演示库试：在启动参数末尾加上 --demo。</div>
+            </details>
+          </div>
         </div>
       </div>
     </section>
@@ -504,7 +561,7 @@
     function formState() {
       const fields = document.querySelectorAll ? document.querySelectorAll('.container input, .container select, .container textarea') : [];
       return JSON.stringify([...(fields || [])]
-        .filter((el) => el.id && el.type !== 'file' && !el.readOnly)       // read-only ones (the data folder) change on their own
+        .filter((el) => el.id && el.type !== 'file' && !el.readOnly && !('live' in el.dataset))       // read-only ones (the data folder) change on their own
         .map((el) => [el.id, el.type === 'checkbox' ? el.checked : el.type === 'password' ? !!el.value.trim() : el.value]));
     }
     const unsaved = () => savedState !== null && formState() !== savedState;
@@ -791,6 +848,128 @@
       } catch(e) { window.PTDialogs.notice(e.message||'没能更改数据目录',{target,kind:'error'}); }
       finally { button.disabled=false; }
     };
+
+    // Connect AI assistants: the switch saves at once (it is not part of Save); rows and snippets come from the server.
+    const MCP_NAMES = {claude_desktop:'Claude 桌面版', claude_code:'Claude Code', codex:'Codex', antigravity:'Antigravity', dsh:'DSH（实验性）'};
+    const MCP_STATE = {connected:'已连接', available:'未连接', outdated:'需要更新', cli_missing:'找不到命令', config_unreadable:'配置读不了'};
+    let mcpClients = null;
+    function mcpRows() {
+      const box = $('#mcpClients');
+      const rows = (mcpClients || []).filter(c => c.status !== 'not_installed').map(c => {
+        const row = document.createElement('div'), name = document.createElement('span'), state = document.createElement('span'), button = document.createElement('button');
+        row.className = 'mcp-client'; row.dataset.client = c.id; state.className = 'mcp-state'; button.type = 'button';
+        name.textContent = MCP_NAMES[c.id] || c.name; state.textContent = MCP_STATE[c.status] || '';
+        const manual = c.status === 'cli_missing' || c.status === 'config_unreadable';
+        button.textContent = manual ? '手动配置' : c.status === 'connected' ? '断开' : c.status === 'outdated' ? '更新' : '连接';
+        button.onclick = () => manual ? mcpShowManual(c.id) : mcpChange(c, button);
+        row.append(name, state, button);
+        return row;
+      });
+      const notice = rows.length && (mcpClients || []).map(c => c.notice).find(Boolean);
+      if (notice) {
+        const line = document.createElement('div');
+        line.className = 'mcp-empty'; line.setAttribute('data-no-i18n', ''); line.textContent = notice;
+        rows.unshift(line);
+      }
+      if (mcpClients && !rows.length) {
+        const empty = document.createElement('div');
+        empty.className = 'mcp-empty'; empty.textContent = '没找到支持的 AI 助手，可手动配置';
+        rows.push(empty);
+      }
+      box.replaceChildren(...rows);
+    }
+    function mcpShowManual(id) {
+      if (MCP_HOW[id]) mcpClient = id;
+      $('#mcpManual').open = true;
+      mcpRender();
+    }
+    async function mcpLoadClients() {
+      try { const res = await fetch('/api/mcp/clients'); if (res.ok) { const data = await res.json(); if (Array.isArray(data.clients)) mcpClients = data.clients; } } catch {}
+      mcpRows();
+    }
+    async function mcpChange(client, button) {
+      const target = $('#mcpStatus'), name = MCP_NAMES[client.id] || client.name, off = client.status === 'connected';
+      if (!off) {
+        const message = client.id === 'claude_desktop' ? `PageTide 会在 ${name} 的配置里加上 PageTide。改之前会备份原文件。`
+          : client.id === 'claude_code' ? `PageTide 会用 claude 命令把自己加到 ${name}，并装上 Skill。`
+          : `PageTide 会在 ${name} 的配置里加上 PageTide，并装上 Skill。改之前会备份原文件。`;
+        if (!await window.PTDialogs.choose(message, [{label:'取消', value:false}, {label:'连接', value:true}], {dismissed:false})) return;
+      }
+      button.disabled = true;
+      let data = {};
+      try {
+        const res = await fetch(off ? '/api/mcp/disconnect' : '/api/mcp/connect', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({client:client.id})});
+        data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error();
+        const done = off ? `已断开。重启 ${name} 后生效。`
+          : data.skill === 'backed_up' ? `已连接。重启 ${name} 后生效。原有的另一份 Skill 已另存备份。`
+          : data.skill === 'failed' ? `已连接。重启 ${name} 后生效。Skill 没能装上。`
+          : `已连接。重启 ${name} 后生效。`;
+        window.PTDialogs.notice(done, {target, kind:'success'});
+      } catch {
+        const failed = data.error && data.error !== 'write failed' ? data.error
+          : data.lost ? '没能连接，原来的配置也没能写回。请用手动配置重新添加。'
+          : off ? '没能断开，可以试试手动配置' : '没能连接，可以试试手动配置';
+        window.PTDialogs.notice(failed, {target, kind:'error'});
+      }
+      finally { button.disabled = false; }
+      await mcpLoadClients();
+      await mcpLoad();
+    }
+    const MCP_HOW = {claude_code:'在终端里运行这一行。', codex:'加到 ~/.codex/config.toml。',
+      antigravity:'加到 ~/.gemini/config/mcp_config.json。', dsh:'加到 ~/.dsh/profiles/web/cordis.patch.yml 的末尾，然后重启 DSH。'};
+    let mcp = null, mcpClient = 'claude_code';
+    function mcpRender() {
+      $('#mcpBody').hidden = !(mcp && mcp.enabled);
+      if (!mcp || !mcp.snippets) return;
+      $('#mcpEnabled').checked = !!mcp.enabled;
+      for (const c of Object.keys(MCP_HOW)) $('#mcpTab_' + c).setAttribute('aria-pressed', String(c === mcpClient));
+      $('#mcpSnippet').textContent = mcp.snippets[mcpClient] || '';
+      $('#mcpHow').textContent = MCP_HOW[mcpClient];
+      const done = mcp.skill && mcp.skill.installed || {};
+      $('#mcpSkillClaude').textContent = done.claude_code ? '已装到 Claude Code' : '装到 Claude Code';
+      $('#mcpSkillAgents').textContent = done.agents ? '已装到 Codex / Antigravity' : '装到 Codex / Antigravity';
+    }
+    async function mcpLoad() {
+      try { const res = await fetch('/api/mcp'); if (res.ok) { const data = await res.json(); if (data && data.snippets) mcp = data; } } catch {}
+      mcpRender();
+      if (mcp && mcp.enabled && !mcpClients) await mcpLoadClients();
+    }
+    $('#mcpEnabled').onchange = async (event) => {
+      const box = event.target, want = box.checked;
+      try {
+        const res = await fetch('/api/mcp', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({enabled:want})});
+        if (!res.ok) throw new Error();
+        if (mcp) mcp.enabled = want; else await mcpLoad();
+      } catch { box.checked = !want; }
+      mcpRender();
+      if (mcp && mcp.enabled) await mcpLoadClients();
+    };
+    $('#mcpTabs').onclick = (e) => { const c = e.target && e.target.dataset && e.target.dataset.client; if (c) { mcpClient = c; mcpRender(); } };
+    $('#mcpCopyBtn').onclick = async () => {
+      const target = $('#mcpCopyStatus');
+      try { await navigator.clipboard.writeText($('#mcpSnippet').textContent); window.PTDialogs.notice('已复制', {target, kind:'success'}); }
+      catch { window.PTDialogs.notice('没能复制，请手动选中后复制', {target, kind:'error'}); }
+    };
+    async function mcpInstall(button, overwrite) {
+      const target = $('#mcpSkillStatus');
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/mcp/skill', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({target:button.dataset.target, overwrite})});
+        const data = await res.json().catch(() => ({}));
+        if (data.skill && mcp) mcp.skill = data.skill;
+        if (data.conflict) {
+          if (await window.PTDialogs.confirm('那里已经有一份不同的 Skill。要替换它吗？')) return await mcpInstall(button, true);
+          return;
+        }
+        if (!res.ok || !data.ok) throw new Error();
+        window.PTDialogs.notice('已安装', {target, kind:'success'});
+      } catch { window.PTDialogs.notice('没能安装', {target, kind:'error'}); }
+      finally { button.disabled = false; mcpRender(); }
+    }
+    $('#mcpSkillClaude').onclick = (e) => mcpInstall(e.currentTarget, false);
+    $('#mcpSkillAgents').onclick = (e) => mcpInstall(e.currentTarget, false);
+    mcpLoad();
 
     loadSettings();
   </script>

@@ -405,6 +405,48 @@ class Handler(BaseHTTPRequestHandler):
         self._demo = True
         return True
 
+    def _mcp_post(self, route, body):
+        """The settings page's MCP switch, one-click connect and the optional Agent Skill install (explicit requests only)."""
+        from . import mcp_settings
+        if route in ("/api/mcp/connect", "/api/mcp/disconnect"):
+            return self._mcp_client(route, body)
+        if route == "/api/mcp":
+            if not isinstance(body.get("enabled"), bool):
+                return self._json({"error": "enabled must be true or false"}, 400)
+            self._app().store.set_setting(mcp_settings.SETTING, body["enabled"])
+            return self._json({"enabled": body["enabled"]})
+        target = body.get("target")
+        if target not in mcp_settings.SKILL_TARGETS:
+            return self._json({"error": "unknown target"}, 400)
+        try:
+            status = mcp_settings.install_skill(target, overwrite=body.get("overwrite") is True)
+        except OSError as exc:
+            print(f"skill install failed: {exc}", file=sys.stderr)
+            return self._json({"ok": False, "status": "failed", "skill": mcp_settings.skill_state()}, 500)
+        self._json({"ok": status in ("installed", "unchanged"), "status": status, "conflict": status == "conflict",
+                    "skill": mcp_settings.skill_state()}, 404 if status == "missing" else 200)
+
+    def _mcp_client(self, route, body):
+        """Add PageTide to, or remove it from, one known assistant. The body names the assistant, never a path."""
+        from . import mcp_connect
+        client = body.get("client")
+        if not isinstance(client, str) or client not in mcp_connect.CLIENT_IDS:
+            return self._json({"error": "unknown client"}, 400)
+        try:
+            if route == "/api/mcp/connect":
+                result = mcp_connect.connect(client, self._data(), with_skill=body.get("with_skill") is not False)
+            else:
+                result = mcp_connect.disconnect(client, self._data(), remove_skill=body.get("remove_skill") is True)
+        except OSError as exc:
+            print(f"assistant config change failed: {type(exc).__name__}", file=sys.stderr)
+            return self._json({"ok": False, "error": "write failed"}, 500)
+        except (ValueError, RecursionError) as exc:          # UnicodeError is a ValueError
+            print(f"assistant config change failed: {type(exc).__name__}", file=sys.stderr)
+            return self._json({"ok": False, "error": "配置内容处理不了，没有改动。请用手动配置。"
+                                                     " / The configuration could not be processed and was not changed."
+                                                     " Set it up by hand."}, 422)
+        self._json(result)
+
     def _drain_body(self):
         """A refused request's body must not be read as the next request on a kept-alive connection."""
         try:
@@ -845,6 +887,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({'error': '结构化数据导出失败：' + str(exc)}, 500)
         elif route == "/api/data-location":
             self._json(_location(self._data()))
+        elif route == "/api/mcp":
+            from . import mcp_settings
+            self._json(mcp_settings.state(self._data(), self._app().store.get_setting(mcp_settings.SETTING, False) is True))
+        elif route == "/api/mcp/clients":
+            from . import mcp_connect
+            self._json({"clients": mcp_connect.clients(self._data())})
         elif route == "/api/qa/session":
             from .reader_context import session, history
             app = self._app(); key = (query.get('key') or [''])[0]
@@ -889,7 +937,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         cnki_route = route in ("/api/cnki/ingest", "/api/cnki/seeds", "/api/cnki/abstract") or (
             route.startswith("/api/project-guidance/sessions/") and route.endswith("/cnki"))
-        if cnki_route or route in ("/api/organization", "/api/settings", "/api/route", "/api/ai-test", "/api/source-test", "/api/data-location"):
+        if cnki_route or route in ("/api/organization", "/api/settings", "/api/route", "/api/ai-test", "/api/source-test", "/api/data-location", "/api/mcp", "/api/mcp/skill", "/api/mcp/connect", "/api/mcp/disconnect"):
             # These routes mutate the local library, the learning map or store a credential: also cap the body. The CNKI routes
             # carry page text the CNKI window read (at most cnki.MAX_ITEMS papers with full abstracts per request).
             limit = 2_000_000 if cnki_route else {"/api/organization": 2_000_000, "/api/route": 1_000_000}.get(route, 8_000)
@@ -916,6 +964,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if route == "/api/onboarding":
             return self._onboarding_post(body)
+        if route in ("/api/mcp", "/api/mcp/skill", "/api/mcp/connect", "/api/mcp/disconnect"):
+            return self._mcp_post(route, body)
         if route.startswith("/api/update/"):
             return self._update_post(route, body)
         if route == "/api/import/batches" or route.startswith("/api/import/batches/"):

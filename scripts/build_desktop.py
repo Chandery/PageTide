@@ -53,6 +53,10 @@ def main():
             f"{ROOT / 'app' / 'static'}{SEP}app/static",
             "--add-data",
             f"{ROOT / 'app' / 'budget.json'}{SEP}app",
+            "--add-data",
+            f"{ROOT / 'app' / 'agent_skill'}{SEP}app/agent_skill",
+            "--add-data",   # app_version.current() reads the version from here when an AI assistant starts --mcp directly
+            f"{ROOT / 'src-tauri' / 'tauri.conf.json'}{SEP}src-tauri",
             "--paths",
             str(ROOT),
             str(ROOT / "scripts" / "server_entry.py"),
