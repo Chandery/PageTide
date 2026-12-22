@@ -213,6 +213,11 @@
     "news_title": "最新动态",
     "news": [
       {
+        "version": "1.0.0",
+        "date": "2026-12-22",
+        "text": "<strong>在 AI 助手里用 PageTide</strong>：Claude、Codex、Antigravity 等可以读你的项目、画像和论文，设置里一键连接；助手讲论文时附的链接，点一下就在 PageTide 里打开那一页、高亮那句原文。"
+      },
+      {
         "version": "0.1.8",
         "date": "2026-12-21",
         "text": "PDF 阅读器里，参考文献、图、表、公式和脚注都能跳回正文中引用它的位置；<strong>后退</strong>和<strong>前进</strong>在跳转之间来回，链接不再遮住文字。"
