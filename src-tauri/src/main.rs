@@ -8,8 +8,10 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{App, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WebviewWindow, State, WindowEvent};
+use tauri_plugin_deep_link::DeepLinkExt;
 
 mod cnki;
+mod deep_link;
 mod pdf_window;
 
 const GUARDED_QUIT: &str = "pagetide-prepare-quit";
@@ -488,13 +490,16 @@ fn main() {
             let _ = window.set_focus();
         }
     }));
+    // Registered after single-instance, which forwards a second launch's link to it (Windows).
     let result = builder
+        .plugin(tauri_plugin_deep_link::init())
+        .manage(deep_link::Pending::default())
         .manage(cnki::CnkiState::default())
         .manage(pdf_window::PdfWindowState::default())
         .invoke_handler(tauri::generate_handler![save_export, complete_quit, pick_folder, relaunch, open_pdf_file, reveal_pdf_file,
                                                  cnki::cnki_start, cnki::cnki_poll, cnki::cnki_cancel, cnki::cnki_next, cnki::cnki_report,
                                                  pdf_window::pdf_window_open, pdf_window::pdf_window_poll, pdf_window::pdf_window_take,
-                                                 pdf_window::pdf_window_cancel, pdf_window::pdf_window_chunk])
+                                                 pdf_window::pdf_window_cancel, pdf_window::pdf_window_chunk, deep_link::take_deep_link])
         .on_menu_event(|handle, event| {
             if event.id().as_ref() == GUARDED_QUIT {
                 prepare_quit(handle);
@@ -514,7 +519,8 @@ fn main() {
                 "windows":["main"], "remote":{"urls":[format!("{}/*", exact_origin)]},
                 "permissions":["allow-save-export", "allow-complete-quit", "allow-pick-folder", "allow-relaunch", "allow-open-pdf-file", "allow-reveal-pdf-file",
                                "allow-cnki-start", "allow-cnki-poll", "allow-cnki-cancel",
-                               "allow-pdf-window-open", "allow-pdf-window-poll", "allow-pdf-window-take", "allow-pdf-window-cancel"]}).to_string();
+                               "allow-pdf-window-open", "allow-pdf-window-poll", "allow-pdf-window-take", "allow-pdf-window-cancel",
+                               "allow-take-deep-link"]}).to_string();
             app.add_capability(capability.as_str())?;
             // The CNKI window (ADR 0045) gets exactly two commands, only on https://kns.cnki.net. CNKI's own scripts can call
             // them too: they carry untrusted page text, capped in cnki.rs and validated again by the server.
@@ -529,6 +535,12 @@ fn main() {
                 "permissions":["allow-pdf-window-chunk"]}).to_string();
             app.add_capability(pdf_capability.as_str())?;
             app.manage(process);
+            // A link that arrives now waits for the page; one that launched the app is read from the plugin.
+            let link_handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| deep_link::receive(&link_handle, &event.urls()));
+            if let Ok(Some(urls)) = app.deep_link().get_current() {
+                deep_link::receive(app.handle(), &urls);
+            }
             #[cfg(windows)]
             let new_window_origin = origin.clone();
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))

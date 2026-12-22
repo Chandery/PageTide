@@ -171,7 +171,7 @@ class Protocol(Base):
     def test_tool_definitions(self):
         tools = self.rpc(self.server(), "tools/list")["result"]["tools"]
         self.assertEqual([t["name"] for t in tools], ["list_projects", "get_project", "search_papers", "get_paper", "get_paper_text",
-                                                      "todays_recommendations", "get_profile", "check_papers", "export_citations"])
+                                                      "todays_recommendations", "get_profile", "check_papers", "export_citations", "link_to"])
         for tool in tools:
             self.assertEqual(tool["annotations"], {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False})
             self.assertEqual(tool["inputSchema"]["type"], "object")
@@ -483,7 +483,7 @@ class Boundaries(Base):
         self.assertIn("switched off", result["content"][0]["text"])
         self.assertEqual(self.rpc(s, "resources/list")["result"]["resources"], [])
         self.assertEqual(self.rpc(s, "resources/read", {"uri": "pagetide://project/" + PID})["error"]["code"], -32000)
-        self.assertEqual(self.rpc(s, "tools/list")["result"]["tools"].__len__(), 9)      # discovery still works
+        self.assertEqual(self.rpc(s, "tools/list")["result"]["tools"].__len__(), 10)      # discovery still works
         con.execute("INSERT INTO settings(key,value) VALUES (?, 'true')", (mcp_tools.SETTING,))   # re-checked on every call
         con.commit()
         self.assertFalse(self.tool(s, "list_projects")["isError"])
@@ -824,7 +824,8 @@ class Review(Base):
     def test_main_writes_lf_only(self):
         wire = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\r\n")
         stdin = io.StringIO('{"jsonrpc":"2.0","id":1,"method":"ping"}\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n')
-        with mock.patch.object(sys, "stdout", wire), mock.patch.object(sys, "stdin", stdin):
+        with mock.patch.object(sys, "stdout", wire), mock.patch.object(sys, "stdin", stdin), \
+                mock.patch.dict(os.environ, {"PAGETIDE_LINK_PORT": "0"}):
             self.assertEqual(mcp_server.main(["--data", str(self.data)]), 0)
         wire.flush()
         raw = wire.buffer.getvalue()
@@ -851,7 +852,7 @@ class DemoCleanup(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "SIGTERM handling is POSIX")
     def test_sigterm_removes_the_demo_folder(self):
         with tempfile.TemporaryDirectory(dir="/tmp/claude-501") as tmp:
-            env = dict(os.environ, TMPDIR=tmp)
+            env = dict(os.environ, TMPDIR=tmp, PAGETIDE_LINK_PORT="0")
             proc = subprocess.Popen([sys.executable, "-m", "app.mcp_server", "--demo"], cwd=str(ROOT), env=env, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             try:
@@ -873,7 +874,7 @@ class DemoCleanup(unittest.TestCase):
 class Demo(unittest.TestCase):
     def test_subprocess_demo_over_pipes(self):
         proc = subprocess.Popen([sys.executable, "-m", "app.mcp_server", "--demo"], cwd=str(ROOT), stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                env=dict(os.environ, PAGETIDE_LINK_PORT="0"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {},
                                                                                 "clientInfo": {"name": "t", "version": "0"}}},
                  {"jsonrpc": "2.0", "method": "notifications/initialized"},
@@ -886,7 +887,7 @@ class Demo(unittest.TestCase):
         replies = [json.loads(line) for line in out.decode("utf-8").splitlines()]
         self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4, 5])        # one line per reply, none for the notification
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-11-25")
-        self.assertEqual(len(replies[1]["result"]["tools"]), 9)
+        self.assertEqual(len(replies[1]["result"]["tools"]), 10)
         self.assertEqual(len(json.loads(replies[2]["result"]["content"][0]["text"])["cards"]), 5)
         self.assertEqual(replies[3]["result"]["resultType"], "complete")
         self.assertIn("Attention Is All You Need", replies[4]["result"]["structuredContent"]["title"])

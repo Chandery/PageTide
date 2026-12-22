@@ -2868,6 +2868,19 @@
     "已连接。重启 {0} 后生效。Skill 没能装上。": "Connected. Restart {0} to apply. The Skill could not be installed.",
     "没能断开，可以试试手动配置": "Could not disconnect. You can try setting it up by hand.",
     "没能连接，可以试试手动配置": "Could not connect. You can try setting it up by hand.",
-    "还没有数据？先用演示库试：在启动参数末尾加上 --demo。": "No data yet? Try the demo library first: add --demo to the end of the launch arguments."
+    "还没有数据？先用演示库试：在启动参数末尾加上 --demo。": "No data yet? Try the demo library first: add --demo to the end of the launch arguments.",
+    "没找到这个链接指向的内容": "Nothing was found for this link",
+    "没找到这个项目": "That project was not found",
+    "没找到这篇论文": "That paper was not found",
+    "没找到这一页": "That page was not found",
+    "原文没找到这句": "That sentence was not found in the paper",
+    "这篇还没有本地 PDF，先打开了论文详情": "There is no local PDF for this paper yet, so its details were opened",
+    "指引进行中，链接没有打开；结束后再点一次": "The tour is running, so the link was not opened; click it again afterwards",
+    "先关掉当前的对话框，再点一次链接": "Close the open dialog, then click the link again",
+    "正在创建或导入项目，链接没有打开；完成后再点一次": "A project is being created or imported, so the link was not opened; click it again when done",
+    "链接没能打开": "The link could not be opened",
+    "有未保存的修改或正在处理的操作，链接没有打开": "There are unsaved changes or work in progress, so the link was not opened",
+    "项目设置有修改还没保存，离开会丢掉这些修改。仍然离开吗？": "Your changes to the project settings are not saved and will be lost. Leave anyway?",
+    "PDF 没能显示": "The PDF could not be shown"
   }
 }

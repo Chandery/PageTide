@@ -407,5 +407,6 @@ class DevChannelDataDirTests(unittest.TestCase):
         self.assertIn('command.env("PAGETIDE_CHANNEL", "dev");', main)
         workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         for step in ("Build the NSIS installer", "Build the app bundle"):
-            block = workflow[workflow.index(f"- name: {step}"):][:400]
+            block = workflow[workflow.index(f"- name: {step}"):][:900]
             self.assertIn('PAGETIDE_RELEASE: "1"', block, step)
+            self.assertIn('--config tauri.release.conf.json', block, step)   # pagetide:// links, ADR 0049

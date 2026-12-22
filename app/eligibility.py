@@ -43,6 +43,18 @@ def file_identity(path):
         return None
 
 
+def local_pdf(conn, paper_key):
+    """(path, recorded sha256) of the PDF a pagetide:// link can open as it is (ADR 0049): the stored file exists, is a
+    PDF and still matches the recorded hash; else None. Reads only. Used by the app and by the MCP tool link_to."""
+    row = conn.execute("SELECT path,sha256 FROM pdfs WHERE paper_key=?", (paper_key,)).fetchone()
+    if not row:
+        return None
+    digest = pdf_digest(row["path"])
+    if not digest or (row["sha256"] and row["sha256"] != digest):
+        return None
+    return str(Path(row["path"])), row["sha256"]
+
+
 def pdf_digest(path, budget=None):
     try:
         path = Path(path)

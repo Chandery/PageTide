@@ -227,7 +227,8 @@ class EmptyDirectoryStartTests(unittest.TestCase):
     def test_a_backend_started_on_an_empty_directory_stays_empty_and_offline(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "fresh"
-            env = dict(os.environ, HOME=tmp, DEEPSEEK_API_KEY="", PAGETIDE_DEV="0", PAGETIDE_DATA=str(data))
+            env = dict(os.environ, HOME=tmp, DEEPSEEK_API_KEY="", PAGETIDE_DEV="0", PAGETIDE_DATA=str(data),
+                       PAGETIDE_LINK_PORT="0")
             code = ("import socket; "
                     "socket.socket.connect = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('Test prohibits outbound network')); "
                     "from app.desktop import main; main()")

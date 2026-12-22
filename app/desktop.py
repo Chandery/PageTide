@@ -7,7 +7,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import data_location, platform_compat, updater
+from . import data_location, link_opener, mcp_settings, platform_compat, updater
 from .server import build_server, clean_legacy_default_project, stop_organization_workers
 
 
@@ -143,6 +143,8 @@ def main():
         if os.environ.get("PAGETIDE_APP_VERSION") or os.environ.get("PAGETIDE_LEGACY_CLEANUP") == "1":
             clean_legacy_default_project(resources)   # once per library; holds the instance lock, no request is served yet
         httpd = build_server(port=0, root=resources, desktop_token=secrets.token_hex(32))
+        # Links given out by an assistant keep working after it quits (ADR 0049); background thread, never blocks the start.
+        opener = link_opener.start_safely(mcp_settings.url_scheme())
 
         def watch_parent():
             sys.stdin.buffer.read()
@@ -153,5 +155,6 @@ def main():
         try:
             httpd.serve_forever(poll_interval=0.1)
         finally:
+            opener.stop()
             stop_organization_workers()
             httpd.server_close()

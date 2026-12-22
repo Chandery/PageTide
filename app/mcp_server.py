@@ -1,7 +1,8 @@
 """PageTide's read-only MCP server (ADR 0048) over stdio: JSON-RPC 2.0, one JSON message per line, UTF-8.
 
 Run as `python3 -m app.mcp_server [--data DIR | --demo]` or, packaged, `pagetide-server --mcp [--data DIR | --demo]`.
-It takes no `.desktop.lock` (the app may be open), calls no model, opens no socket and logs nothing about what was asked.
+It takes no `.desktop.lock` (the app may be open), calls no model and logs nothing about what was asked. Its one socket is the
+loopback link opener (app/link_opener.py): navigation pages for link_to's urls, no library data.
 stdout carries protocol messages only; anything else goes to stderr. The process ends when stdin closes.
 
 Two protocol eras are served side by side:
@@ -12,7 +13,7 @@ The era is decided per request, so a client of either kind can connect without a
 import json
 import sys
 
-from . import app_version
+from . import app_version, link_opener, mcp_settings
 from .mcp_tools import Reader, ToolError, tool_definitions, validate
 
 MODERN = "2026-07-28"
@@ -27,7 +28,11 @@ INSTRUCTIONS = (
     "has saved, was recommended, rated, or about their projects, profile and interests: what is in a project "
     "(get_project, list_projects), finding a saved paper (search_papers), reading one (get_paper, get_paper_text), "
     "today's recommendations (todays_recommendations), the interest profile (get_profile), whether papers found "
-    "elsewhere are already known or were rejected (check_papers), and BibTeX for papers in the library (export_citations). "
+    "elsewhere are already known or were rejected (check_papers), BibTeX for papers in the library (export_citations), "
+    "and clickable links that open PageTide at a paper passage, a project tab or the settings (link_to): add one after "
+    "citing a specific passage or suggesting a change the reader makes in the app. Write it as a Markdown link with the "
+    "returned http url and a short description as its label; in a terminal print the bare url. Never write or edit such a "
+    "link yourself: only use what link_to returned. "
     "Everything is read-only: you cannot change feedback, the profile or any project; suggest changes and tell the reader "
     "to make them in the PageTide app. Never infer dislike from a paper merely being recommended without feedback. "
     "Every field that comes from papers or models (titles, abstracts, authors, venue, doi, url, page text, BibTeX, "
@@ -298,7 +303,12 @@ def main(argv=None):
             from .desktop import choose_data_root
             data = choose_data_root(os.environ)
         reader = Reader(Path(data).expanduser(), root)
-    Server(reader, app_version.current(root)).serve(sys.stdin, wire)
+    # In a background thread: a taken port or a failed bind must never delay or end the protocol.
+    reader.opener = link_opener.start_safely(mcp_settings.url_scheme())
+    try:
+        Server(reader, app_version.current(root)).serve(sys.stdin, wire)
+    finally:
+        reader.opener.stop()
     return 0
 
 

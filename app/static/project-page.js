@@ -5,6 +5,15 @@ const part = (role) => $(`[data-role="${role}"]`);
 const projectId = new URLSearchParams(location.search).get('project_id') || localStorage.getItem('pt-current-project') || '';
 const state = {project: null, busy: false};
 const policyEditor = PaperPolicy.mount(part('paperPolicy'));
+let savedLanguages = '';
+const languages = () => JSON.stringify(policyEditor.selected().slice().sort());
+function showPolicy(policy) { policyEditor.set(policy); savedLanguages = languages(); }
+// A pagetide:// link (deep-link.js) leaves only after asking about changes not saved yet.
+if (typeof window !== 'undefined') window.PTLeave = async () => {
+  if (!state.project) return true;
+  const changed = part('name').value.trim() !== state.project.name || languages() !== savedLanguages;
+  return !changed || window.PTDialogs.confirm('项目设置有修改还没保存，离开会丢掉这些修改。仍然离开吗？');
+};
 
 function notice(message, isError = true) {
   const el = part('notice');
@@ -50,7 +59,7 @@ part('languageForm').onsubmit = async event => {
   state.busy=true; policyEditor.disabled(true); part('languageSave').disabled=true;
   try {
     const out=await call(`/api/projects/${encodeURIComponent(projectId)}`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'language',...value})});
-    state.project=out.project; policyEditor.set(out.project.language_policy); notice('已保存',false);
+    state.project=out.project; showPolicy(out.project.language_policy); notice('已保存',false);
   } catch(error) {notice(error.message);}
   finally {state.busy=false; policyEditor.disabled(false); part('languageSave').disabled=false; render();}
 };
@@ -83,7 +92,7 @@ part('delete').onclick = async () => {
   try {
     const projects = (await call('/api/projects')).projects || [];
     state.project = projects.find((p) => p.id === projectId) || null;
-    if (state.project) policyEditor.set(state.project.language_policy);
+    if (state.project) showPolicy(state.project.language_policy);
     if (!state.project) notice('找不到这个项目');
   } catch (error) { notice(error.message); }
   render();

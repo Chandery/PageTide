@@ -32,7 +32,7 @@ class DesktopIsolationTests(unittest.TestCase):
         store.conn.close()
 
     def _run_backend(self, home, directory=None, expected_key="isolated-library"):
-        env = dict(os.environ, HOME=str(home), DEEPSEEK_API_KEY="", PAGETIDE_DEV="0")
+        env = dict(os.environ, HOME=str(home), DEEPSEEK_API_KEY="", PAGETIDE_DEV="0", PAGETIDE_LINK_PORT="0")
         env.pop("PAGETIDE_DATA", None)
         if directory is not None:
             env["PAGETIDE_DATA"] = str(directory)

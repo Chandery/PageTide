@@ -565,11 +565,13 @@
         .map((el) => [el.id, el.type === 'checkbox' ? el.checked : el.type === 'password' ? !!el.value.trim() : el.value]));
     }
     const unsaved = () => savedState !== null && formState() !== savedState;
-    async function leave(href) {
-      if (unsaved() && !(await window.PTDialogs.confirm('设置有修改还没保存，离开会丢掉这些修改。仍然离开吗？'))) return;
+    async function mayLeave() {
+      if (unsaved() && !(await window.PTDialogs.confirm('设置有修改还没保存，离开会丢掉这些修改。仍然离开吗？'))) return false;
       savedState = null;
-      window.location.href = href;
+      return true;
     }
+    window.PTLeave = mayLeave;   // a pagetide:// link (deep-link.js) asks the same question as the buttons
+    async function leave(href) { if (await mayLeave()) window.location.href = href; }
     window.onbeforeunload = (event) => { if (unsaved()) { event.preventDefault(); event.returnValue = ''; } };
 
     function renderUsage(data) {
@@ -976,5 +978,6 @@
   <link rel="stylesheet" href="/tour.css">
   <script src="/tour.js"></script>
   <script>window.PTTour.boot('settings', {});</script>
+<script src="/deep-link.js"></script>
 </body>
 </html>

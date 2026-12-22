@@ -8,10 +8,13 @@ edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+serde_json = "1"
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 serde_json = "1"
+# pagetide:// links (ADR 0049): macOS registers the scheme from Info.plist, Windows from the NSIS installer.
+tauri-plugin-deep-link = "~2.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -26,7 +29,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["NSS
 rfd = { version = "0.15", default-features = false }
 # Second launch focuses the running window. Held at 2.4.x: 2.5+ requires tauri ^2.12 and the app is on tauri 2.11
 # (crates.io dependency data, checked 2026-10-23); Cargo.lock has 2.4.5.
-tauri-plugin-single-instance = "~2.4.5"
+tauri-plugin-single-instance = { version = "~2.4.5", features = ["deep-link"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

@@ -70,7 +70,9 @@
 
 检查更新（ADR 0041，2026-10-24，owner 选定的方案；设置里“自动检查更新”默认开、可关）：已打包的应用最多每 6 小时向 `api.github.com` 请求一次本仓库的 `releases/latest`（公开 JSON，GET，无请求体、无凭据、无 Cookie；User-Agent 只有 `PageTide/<版本>`），用户点“更新”后再向 `github.com`（及其重定向到的 `*.githubusercontent.com`）下载安装包与 `.sha256`。不发送任何论文、画像、笔记、路径、设备标识或用量；GitHub 能看到的只有请求者 IP 与上述 User-Agent。开关关闭后不再自动请求（设置页的“检查更新”按钮是用户的显式操作，仍会请求）。源码运行没有 `PAGETIDE_APP_VERSION`，视为开发版，从不请求。下载只进数据目录的 `updates/`，SHA-256 不符即删除；之后只有这个校验通过的文件会被启动（Windows 安装程序，或 macOS 用新 `.app` 替换旧的），且发生在应用退出之后。零模型 token。
 
-接入 AI 助手（MCP，[ADR 0048](decisions/0048-mcp-read-only.md)，2026-12-22 owner 批准，默认关闭）：`pagetide-server --mcp` 由用户自己的 AI 助手（Claude Code、Codex、Antigravity、DSH）作为子进程启动，走标准输入输出，不开端口、不联网、不调用模型。数据库以只读方式打开，助手改不了任何数据。助手能读到项目、画像、反馈、论文公开信息和已提取的正文，这些会随助手发给用户自己选的模型服务；笔记、批注、问答记录、密钥、设置和用量记录不提供。论文文字都包在“不可信数据”标记里。零 PageTide token。设置页的一键连接（`app/mcp_connect.py`）只在固定位置的助手配置里增删 `pagetide` 条目，写前备份；Claude Code 走它自己的命令行。
+接入 AI 助手（MCP，[ADR 0048](decisions/0048-mcp-read-only.md)，2026-12-22 owner 批准，默认关闭）：`pagetide-server --mcp` 由用户自己的 AI 助手（Claude Code、Codex、Antigravity、DSH）作为子进程启动，走标准输入输出，不联网、不调用模型；只另开一个固定的回环端口用来打开链接（见下段）。数据库以只读方式打开，助手改不了任何数据。助手能读到项目、画像、反馈、论文公开信息和已提取的正文，这些会随助手发给用户自己选的模型服务；笔记、批注、问答记录、密钥、设置和用量记录不提供。论文文字都包在“不可信数据”标记里。零 PageTide token。设置页的一键连接（`app/mcp_connect.py`）只在固定位置的助手配置里增删 `pagetide` 条目，写前备份；Claude Code 走它自己的命令行。
+
+跳回 app 的链接（[ADR 0049](decisions/0049-deep-links.md)，2026-12-22）：MCP 的 `link_to` 核对论文、页码、引文和项目后返回本机打开页 `http://127.0.0.1:38517/open/…`（开发版 38518）和自定义协议地址 `pagetide://…`（开发版 `pagetide-dev://…`）。打开页（`app/link_opener.py`，MCP 进程和桌面后端提供，只绑回环、只认回环 Host、不读数据）只负责转到自定义协议。外壳（`src-tauri/src/deep_link.rs`）只核对协议和长度、把文本交给页面，页面（`app/static/deep-link.js`）解析后只做跳转：不下载、不调用模型、不记录反馈或打开事件。链接可能来自任何网页，按不可信输入处理。
 
 如果选本地HTTP界面，只绑定loopback，检查Origin/CSRF和请求边界，不把“本机”当成无需安全设计。是否常驻、调度和界面框架在小范围试用前决定，不自动沿用Electron。
 

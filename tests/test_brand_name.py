@@ -40,7 +40,7 @@ class BrandNameTests(unittest.TestCase):
         self.assertEqual(config["productName"], "PageTide")
         self.assertEqual(config["mainBinaryName"], "PageTide")
         self.assertEqual(config["identifier"], "com.pagetide.desktop")
-        self.assertEqual(config["bundle"]["resources"], {"resources/pagetide-server/": "backend/"})
+        self.assertEqual(config["bundle"]["resources"], {"resources/pagetide-server/": "backend/", "url-scheme/dev": "backend/url-scheme"})
 
     def test_page_titles_and_header_use_the_new_name(self):
         static = ROOT / "app" / "static"

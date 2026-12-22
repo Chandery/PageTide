@@ -108,7 +108,12 @@ jobs:
         # bash, not the default pwsh: PowerShell drops the `--` when it calls npm's tauri.ps1 shim, so
         # `--locked` reached tauri instead of cargo ("unexpected argument '--locked'").
         shell: bash
-        run: tauri build --bundles nsis -- --locked
+        run: tauri build --bundles nsis --config tauri.release.conf.json -- --locked
+
+      # pagetide:// links (ADR 0049): the resource the installer packs must name the release scheme.
+      - name: Check the packaged link scheme
+        shell: bash
+        run: '[ "$(cat src-tauri/target/release/backend/url-scheme)" = pagetide ] || { echo "backend/url-scheme is not pagetide" >&2; exit 1; }'
 
       # LF line endings, ASCII, no BOM: `shasum -a 256 -c` on macOS must accept the file.
       - name: Checksum
@@ -208,7 +213,7 @@ jobs:
         working-directory: src-tauri
         env:
           PAGETIDE_RELEASE: "1"   # a release build: everyday data directory and self-update (src-tauri/src/main.rs)
-        run: tauri build --bundles app -- --locked
+        run: tauri build --bundles app --config tauri.release.conf.json -- --locked
 
       # The shell and the backend must both be this job's architecture, and the bundle version the app version
       # (the in-app updater refuses a bundle whose CFBundleShortVersionString differs from the tag).
@@ -228,6 +233,10 @@ jobs:
           plist=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
           conf=$(python -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
           [ "$plist" = "$conf" ] || { echo "bundle version $plist != $conf" >&2; exit 1; }
+          # pagetide:// links (ADR 0049): the release registers its own scheme and the backend is told the same one.
+          scheme=$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Contents/Info.plist")
+          [ "$scheme" = pagetide ] || { echo "release bundle registers '$scheme', not pagetide" >&2; exit 1; }
+          [ "$(cat "$app/Contents/Resources/backend/url-scheme")" = pagetide ] || { echo "backend/url-scheme is not pagetide" >&2; exit 1; }
 
       - name: Zip and checksum
         working-directory: src-tauri/target/release/bundle/macos

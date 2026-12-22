@@ -4447,6 +4447,18 @@ class App:
         path = Path(row["path"])
         return str(path) if path.exists() else None
 
+    def local_pdf(self, paper_key):
+        """What is already on this computer for one paper, for a pagetide:// link (ADR 0049): no download, nothing written.
+        `sha256` is the recorded one only, because /api/pdf/view compares it with the stored row."""
+        paper = self.store.paper(paper_key)
+        if not paper:
+            return {"found": False}
+        out = {"found": True, "title": paper["title"], "pdf": False, "path": None, "sha256": None}
+        found = eligibility.local_pdf(self.store.conn, paper_key)
+        if found:
+            out.update(pdf=True, path=found[0], sha256=found[1])
+        return out
+
     def download_pdf(self, paper_key, refresh=False):
         """Archive one paper's PDF from an open-access source, on the user's request.
 

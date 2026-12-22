@@ -11,7 +11,7 @@ function fixture(reply = {ok:false,reason:"AI disabled"}) {
   const R={key:'a',project:'cs',sha256:'a'.repeat(64),doc:{},current:1,loading:false};
   const node={classList:{contains:()=>false},disabled:false,checked:false};
   const context=vm.createContext({pet,R,state:{currentProject:'medicine'},
-    $:()=>node,openPet(){},toast:(...args)=>notices.push(args),
+    $:()=>node,openPet(){},held:null,startSession(){},toast:(...args)=>notices.push(args),
     addMsg:(...args)=>{messages.push(args);return {prepend(){},remove(){}};},refCard(){},
     setReference(){pet.selection=null;pet.selPage=null;pet.referenceIdentity=null;},
     setAttachPage:value=>{pet.attachPage=value;},

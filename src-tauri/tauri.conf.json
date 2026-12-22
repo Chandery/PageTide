@@ -13,6 +13,13 @@
       "csp": null
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["pagetide-dev"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": [
@@ -27,7 +34,8 @@
       "icons/icon.png"
     ],
     "resources": {
-      "resources/pagetide-server/": "backend/"
+      "resources/pagetide-server/": "backend/",
+      "url-scheme/dev": "backend/url-scheme"
     },
     "category": "Productivity",
     "shortDescription": "Local-first paper discovery and reading companion",

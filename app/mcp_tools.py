@@ -1,9 +1,10 @@
-"""The read model behind PageTide's MCP server (ADR 0048): nine read-only tools and three resource kinds.
+"""The read model behind PageTide's MCP server (ADR 0048): ten read-only tools and three resource kinds.
 
 Read-only is enforced by SQLite, not by good manners: every call opens its own read-only connection (see `Reader.view`
 for the exact URI and why) and sets `PRAGMA query_only=ON`, so any write that slips into a reused code path is refused by
 the engine. No migration runs; a database whose migrations differ from this code is refused with "open PageTide once".
-Nothing here calls a model, opens a socket or keeps a log of what was asked.
+Nothing here calls a model, goes to the network or keeps a log of what was asked (link_to only asks the loopback link
+opener whether its port is usable, which may read or create its per-user key file, app/link_opener.py).
 
 Pure reading logic of `service.App` (profile, explanation) is reused on an App object built with `App.__new__`, i.e.
 without `App.__init__` (which opens a writable Store, runs migrations and creates sources). Paths of App that write
@@ -27,8 +28,10 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from . import migrations, ranking, source_adapters
+from . import eligibility, mcp_settings, migrations, ranking, source_adapters
 from .db import Store, collapse_feedback
+from .link_opener import (DOT_SEGMENTS, LINK_KEY_LIMIT, LINK_PAGE_LIMIT, LINK_PROJECT_LIMIT, LINK_QUOTE_LIMIT, LINK_URL_LIMIT, LINK_VIEWS,
+                          PORTS, build, http_url, match_form)
 from .organization import read_route
 from .project import ProjectManager
 from .service import App
@@ -739,6 +742,89 @@ def export_citations(view, args):
             "entries": [{"paper_key": e["paper_key"], "citekey": e["citekey"]} for e in chosen], "note": note}
 
 
+# ------------------------------------------------------------------------------------------------------------- links
+# pagetide:// links (ADR 0049); app/static/deep-link.js parses them and applies the same limits and matching rule.
+_LINK_FIELDS = {"paper": {"paper_key", "project_id", "page", "quote"}, "project": {"project_id", "view"}, "settings": set()}
+_VIEW_NAMES = {"today": "今日推荐", "library": "论文库", "profile": "画像", "page": "项目设置"}
+_NOT_CLICKABLE = ("The local link port cannot be served right now (another program holds it, or it is not free again yet), "
+                  "so url is the custom-scheme address and may not be clickable here; give it to the reader as plain text "
+                  "to copy. Clickable links may need the PageTide app open.")
+
+
+def _links(view, link, label, checked, note=""):
+    """url: the http page on this computer that hands over to PageTide; app_url: the custom-scheme address itself."""
+    app_url = build(mcp_settings.url_scheme(), link)
+    if len(app_url) > LINK_URL_LIMIT:
+        raise ToolError("The link would be longer than %d characters; use a shorter quote." % LINK_URL_LIMIT)
+    opener = view.opener
+    if opener is None:      # no service in this process (a library use of Reader): the build's fixed port
+        url = http_url(PORTS[mcp_settings.url_scheme()], app_url)
+    elif opener.available():
+        url = http_url(opener.port, app_url)
+    else:
+        url, note = app_url, (note + " " + _NOT_CLICKABLE).strip()
+    return {"url": url, "app_url": app_url, "label": label, "checked": checked, "note": note}
+
+
+def link_to(view, args):
+    target = args["target"]
+    extra = sorted(set(args) - _LINK_FIELDS[target] - {"target"})
+    if extra:
+        raise ToolError("target %r does not take %s." % (target, ", ".join(extra)))
+    if target == "settings":
+        return _links(view, {"target": "settings"}, "在 PageTide 打开设置", {})
+    if args.get("paper_key" if target == "paper" else "project_id") in DOT_SEGMENTS:
+        raise ToolError('"." and ".." cannot be put in a link: URL parsers drop them.')
+    if len(args.get("project_id") or "") > LINK_PROJECT_LIMIT:
+        raise ToolError("project_id is longer than %d characters." % LINK_PROJECT_LIMIT)
+    if target == "project":
+        project = view.project(args.get("project_id"))
+        tab = args.get("view", "today")
+        return _links(view, {"target": "project", "project": project["id"], "view": tab},
+                      "在 PageTide 打开%s" % _VIEW_NAMES[tab], {"project": project["name"], "view": tab})
+    if not args.get("paper_key"):
+        raise ToolError("paper_key is required for target 'paper'.")
+    paper = view.paper(args["paper_key"])
+    key, page, text = paper["key"], args.get("page"), args.get("quote")
+    if len(key) > LINK_KEY_LIMIT:
+        raise ToolError("This paper_key is too long for a link.")
+    checked = {"paper_exists": True, "title": wrap(paper["title"], 500), "has_pdf": eligibility.local_pdf(view.conn, key) is not None,
+               "page": page, "page_count": None, "quote_found": None}
+    link = {"target": "paper", "key": key}
+    if args.get("project_id"):
+        project = view.project(args["project_id"])
+        link["project"] = project["id"]
+        checked["project"] = project["name"]
+    if text is not None:
+        if page is None:
+            raise ToolError("A quote needs its page; get_paper_text says which page a passage is on.")
+        text = " ".join(text.split())
+        if not match_form(text) or any(unicodedata.category(c) in ("Cc", "Cs") for c in text):
+            raise ToolError("The quote has no text to look for.")
+    if page is not None:
+        try:
+            pages = {p["page"]: p["text"] for p in view.app.current_fulltext_pages(key)}
+        except (sqlite3.Error, OSError, ValueError):
+            pages = {}
+        if pages:
+            checked["page_count"] = max(pages)
+            if page > max(pages):
+                raise ToolError("Page %d is past the end of this paper (%d pages)." % (page, max(pages)))
+        if text is not None:
+            if not pages:
+                raise ToolError("PageTide has no stored text for this paper, so the quote cannot be checked. "
+                                "Leave out quote (the link can still open the page).")
+            if match_form(text) not in match_form(pages.get(page, "")):
+                raise ToolError("That quote is not on page %d. Copy a short run of words from get_paper_text for that page." % page)
+            checked["quote_found"] = True
+        link["page"] = page
+        if text is not None:
+            link["quote"] = text
+    note = ("" if checked["has_pdf"] or page is None else
+            "There is no local PDF, so the link opens the paper's detail card; the reader can download it there.")
+    return _links(view, link, "在 PageTide 打开（第 %d 页）" % page if page else "在 PageTide 打开这篇论文", checked, note)
+
+
 # ----------------------------------------------------------------------------------------------------- the registry
 _STR = {"type": "string"}
 _PROJECT = {"type": "string", "description": "A project_id from list_projects."}
@@ -790,6 +876,17 @@ TOOLS = [
     ("export_citations", "Export BibTeX",
      "BibTeX for up to 100 papers by paper_key, with citekeys of the form lastnameYEARfirstword (a short hash is added when two papers in one call would share a key), LaTeX-escaped fields and doi / eprint / url when known. Whole entries only: when they do not all fit, 'truncated' is true and 'not_included' lists the paper_keys to ask for next." + _UNTRUSTED,
      _schema({"paper_keys": {"type": "array", "items": _STR, "minItems": 1, "maxItems": 100}}, ["paper_keys"]), export_citations),
+    ("link_to", "Link into PageTide",
+     "A clickable link that opens PageTide at a paper (optionally at a page, highlighting a short quote from that page), at a project's today / library / profile / settings page, or at the app settings. The paper, project, page and quote are checked against the library first. Give the returned url (an http link to this computer) to the reader as a Markdown link with a short description, or as the bare url in a terminal; never write or edit such a url yourself. Clicking only navigates: it changes nothing and downloads nothing." + _UNTRUSTED,
+     _schema({"target": {"type": "string", "enum": ["paper", "project", "settings"]},
+              "paper_key": {"type": "string", "description": "For target paper: a paper_key from another tool."},
+              "project_id": {"type": "string", "description": "A project_id from list_projects (required for target project, optional for paper)."},
+              "page": {"type": "integer", "minimum": 1, "maximum": LINK_PAGE_LIMIT, "description": "Paper page, as numbered by get_paper_text."},
+              "quote": {"type": "string", "minLength": 1, "maxLength": LINK_QUOTE_LIMIT,
+                        "description": "A short run of words copied from that page, to be highlighted. Needs page."},
+              "view": {"type": "string", "enum": list(LINK_VIEWS), "default": "today",
+                       "description": "For target project: the tab to open ('page' is the project's own settings page)."}},
+             ["target"]), link_to),
 ]
 HANDLERS = {name: handler for name, _, _, _, handler in TOOLS}
 FINALIZE = {"search_papers": _finalize_search, "get_paper_text": _finalize_text}   # run after fit(), on what is really returned
@@ -866,8 +963,9 @@ def fit(structured):
 class Reader:
     """Opens the library for one call at a time: missing / old / switched-off libraries are refused here."""
 
-    def __init__(self, data, root, demo=False, demo_authors=None):
+    def __init__(self, data, root, demo=False, demo_authors=None, opener=None):
         self.data, self.root, self.demo, self.demo_authors = Path(data), Path(root), demo, demo_authors
+        self.opener = opener        # link_opener.Opener of this process, or None
 
     def _uri(self, path):
         """The SQLite URI for one call, and why it is this one.
@@ -921,7 +1019,9 @@ class Reader:
                     raise ToolError(OPEN_ONCE)
                 if not row or json.loads(row[0]) is not True:
                     raise ToolError(OFF_MESSAGE)
-            yield View(conn, self.data, self.root, self.demo_authors)
+            view = View(conn, self.data, self.root, self.demo_authors)
+            view.opener = self.opener
+            yield view
         finally:
             conn.close()
 

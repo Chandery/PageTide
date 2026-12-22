@@ -117,6 +117,8 @@ Let Claude Code, Codex, Antigravity or DeepSeek Harness (DSH) read your PageTide
 
 Your assistant is not listed, or you prefer to write the configuration yourself: open "Set up by hand" and copy the snippet. No data of your own yet? Add `--demo` to the end of the launch arguments to try the offline demo library first.
 
+**Links back into PageTide**: when the assistant talks about a detail it can add a link that opens PageTide at that page with the sentence highlighted, or jumps to a project's profile or library. Try: "Explain how “…” is trained, with a link after each point that opens the passage in PageTide." A link only navigates: it changes and downloads nothing. The link is an address on your own computer (`http://127.0.0.1:38517/...`), so chat windows keep it clickable; your browser appears for a moment and hands over to PageTide (allow it the first time it asks).
+
 **Things to ask**
 
 | You want to | Ask |

@@ -1363,6 +1363,8 @@ class Handler(BaseHTTPRequestHandler):
             if not detail:
                 print(f"[404] paper key={body.get('key')!r} (POST)", file=sys.stderr)
             self._json(detail or {"error": "not found", "key": body.get("key")}, 200 if detail else 404)
+        elif route == "/api/pdf/local":
+            self._json(app.local_pdf(str(body.get("key") or "")))
         elif route == "/api/pdf/prepare":
             self._json(app.download_pdf(body["key"]))
         elif route == "/api/pdf":

@@ -291,6 +291,7 @@
   .reader .pdf-fail-actions { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
   .reader .rbody { flex:1; display:flex; min-height:0; position:relative; }
   /* The PDF's own links (citations, section references, web addresses): invisible boxes over the text, like pdf.js. */
+  .reader .dl-mark { position:absolute; pointer-events:none; background:rgba(255,196,0,.42); mix-blend-mode:multiply; border-radius:var(--r-xs); }
   .reader .linkLayer { position:absolute; inset:0; pointer-events:none; }
   /* The box itself stays clear, so no letter is ever covered (issue #2); the link's letters are tinted blue on the page
      canvas (PTReaderLinks.tintLetters). Pointing at a link adds a faint wash; a tall side stamp gets none. */
@@ -889,6 +890,7 @@
 <script src="/reader-page.js"></script>
 <script src="/save-file.js"></script>
 <script src="/cnki.js"></script>
+<script src="/deep-link.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const state = { triagingKeys:new Set(), aiFailures:{}, view:'today', cards:[], summaries:{}, profile:null, stats:null, insights:null, triaging:false, version:'?',
@@ -1202,7 +1204,8 @@ async function leaveDemo(url) {
   await window.PTTour.skip();
 }
 
-async function switchProject(projectId) {
+// `quiet`: the move came from a link (ADR 0049), so nothing is fetched or refreshed on its account.
+async function switchProject(projectId, {quiet = false} = {}) {
   if (projectId !== DEMO_ID && window.PTTour.current()) { rememberProject(projectId); await leaveDemo('/'); return; }   // leaving the demo for a real project ends the tour
   closeDetail();
   if (profileUI) profileUI.invalidate();
@@ -1214,7 +1217,7 @@ async function switchProject(projectId) {
   window.PTOrganization?.reset?.().catch?.(() => {});   // the library page follows the project
   await load();
   if (state.view === 'library') await refreshStats();
-  autoMaintain();
+  if (!quiet) autoMaintain();
 }
 
 const projectSwitcher = window.ProjectSwitcher.mount({
@@ -1322,8 +1325,9 @@ async function autoMaintain() {
   const key = state.currentProject || 'default';
   if (state.maintained.has(key)) return;   // once per project per page session; the server enforces the interval
   state.maintained.add(key);
+  const projectId = state.currentProject;   // the job may finish after a move to another project
   try {
-    const r = await api('/api/maintain', state.currentProject ? { project_id: state.currentProject } : {});
+    const r = await api('/api/maintain', projectId ? { project_id: projectId } : {});
     if (!r.due) {   // a job started by another window may have finished after this page loaded
       if (r.status && r.status.last_refresh !== (state.maintenance || {}).last_refresh) await load();
       return;
@@ -1333,7 +1337,7 @@ async function autoMaintain() {
     for (let i = 0; i < 120; i++) { job = await api(`/api/jobs/${r.job.id}`); if (job.state !== 'running') break; await new Promise(x => setTimeout(x, 1000)); }
     if (job.state === 'failed') toast(`自动更新失败：${job.error}`, 'warn');
     await load();
-    cnkiRefresh(state.currentProject);
+    cnkiRefresh(projectId);
   } catch (e) { renderMaintenance(state.maintenance); }
 }
 
@@ -1684,7 +1688,8 @@ function hidePreview() {
 // ------------------------------------------------------------ detail page
 let detailToken = 0;
 function closeDetail() { detailToken++; $('#detail').classList.add('hidden'); }
-async function openDetail(key) {
+// `quiet`: opened by a link, so nothing is stored or fetched until the person does something (ADR 0049).
+async function openDetail(key, {quiet = false} = {}) {
   hidePreview();
   const token = ++detailToken, project = state.currentProject;
   const current = () => token === detailToken && project === state.currentProject;
@@ -1726,10 +1731,10 @@ async function openDetail(key) {
         ${window.PTPaperContext.html(d.context, d.key)}
         ${s ? `<section class="detail-ai"><div class="ai-line"><b>${s.model === 'demo' ? 'AI 速览 · 演示' : 'AI 速览'}</b> <span data-no-i18n>${md(s.one_liner || '')}</span>
           <div class="sub"><span class="ai-label">相关：</span><span data-no-i18n>${esc(s.why_relevant || '')}</span>${s.caution ? ` · <span class="ai-label">注意：</span><span data-no-i18n>${esc(s.caution)}</span>` : ''}</div></div></section>` : ''}
-        ${d.abstract || d.cnki?.abstract_partial ? `<section class="detail-section"><div class="full${d.cnki?.abstract_partial && d.abstract ? ' cut' : ''}"><div class="abstract-text" data-no-i18n data-tex>${esc(d.abstract)}</div></div>${d.cnki?.abstract_partial && window.PTCnki?.available() ? `<div class="sub cnki-full" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>正在从知网读取完整摘要…</div>` : ''}${inDemo() && d.arxiv_id ? `<div class="sub">演示用的改写摘要，原文见 <a href="https://arxiv.org/abs/${esc(d.arxiv_id)}" target="_blank" rel="noopener">arXiv</a></div>` : ''}</section>` : ''}
+        ${d.abstract || d.cnki?.abstract_partial ? `<section class="detail-section"><div class="full${d.cnki?.abstract_partial && d.abstract ? ' cut' : ''}"><div class="abstract-text" data-no-i18n data-tex>${esc(d.abstract)}</div></div>${d.cnki?.abstract_partial && !quiet && window.PTCnki?.available() ? `<div class="sub cnki-full" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>正在从知网读取完整摘要…</div>` : ''}${inDemo() && d.arxiv_id ? `<div class="sub">演示用的改写摘要，原文见 <a href="https://arxiv.org/abs/${esc(d.arxiv_id)}" target="_blank" rel="noopener">arXiv</a></div>` : ''}</section>` : ''}
       </aside>`;
     $('#detail').classList.remove('hidden');
-    if (d.cnki?.abstract_partial) cnkiFullAbstract(d, current);
+    if (d.cnki?.abstract_partial && !quiet) cnkiFullAbstract(d, current);
     const close = closeDetail;
     $('#backBtn').onclick = close;
     $('.detail-scrim').onclick = close;
@@ -1745,7 +1750,7 @@ async function openDetail(key) {
         toast('论文已加入项目', 'ok');
       } catch (e) { toast(`加入失败：${e.message}`, 'err'); }
     });
-    window.PT.setPetContext(d.key, d.title);
+    window.PT.setPetContext(d.key, d.title, undefined, {quiet});
     $('#dToggle').onclick = async (ev) => {
       if (!current()) return;
       const btn = ev.currentTarget, wasSaved = btn.dataset.saved === 'true';
@@ -1832,7 +1837,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defau
 document.addEventListener('scroll', hidePreview, { passive: true });
 
 // Load projects first, then decide on the tour, then load home
-(async () => {
+const booted = (async () => {
   try {
     const requested = new URLSearchParams(window.location.search).get('project_id');
     if (requested && requested !== DEMO_ID) state.currentProject = requested;
@@ -1846,7 +1851,7 @@ document.addEventListener('scroll', hidePreview, { passive: true });
         // The welcome card comes first (language, appearance); the demo sandbox is built when it is confirmed.
         window.PTTour.begin({ step: 'w0', version: onboarding.version, returnProject: state.realProjects.length ? state.currentProject : null });
         syncProjects();
-      } else if (!state.realProjects.length) { window.location.replace('/project_creation.html'); return; }
+      } else if (!state.realProjects.length) { window.location.replace('/project_creation.html'); return false; }
     }
     if (window.PTTour.current() && state.demo) { state.currentProject = DEMO_ID; renderProjectSelector(); }
     applyDemoMode();
@@ -1856,8 +1861,11 @@ document.addEventListener('scroll', hidePreview, { passive: true });
     // ?view=profile / ?view=library opens that tab (the weekly report's "返回画像" link uses it)
     const wanted = new URLSearchParams(window.location.search).get('view');
     if (wanted === 'profile' || wanted === 'library') document.querySelector(`.tab[data-view="${wanted}"]`)?.click();
-    cnkiResume();
-    autoMaintain();
+    // Started or reloaded to follow a link (ADR 0049): nothing is fetched or searched on a link's account.
+    if (!(await PTDeepLink.waiting())) {
+      cnkiResume();
+      autoMaintain();
+    }
     window.PTTour.boot('index', {
       selectView: (view) => selectView(view),
       hasRealProject: () => state.realProjects.length > 0,
@@ -1865,13 +1873,15 @@ document.addEventListener('scroll', hidePreview, { passive: true });
       onFinish: () => { if (tourLeaveTo) { window.location.href = tourLeaveTo; return false; } },
       onError: (e) => toast(e.message, 'warn'),
     });
+    return true;
   } catch (e) {
     toast(`加载失败：${e.message}`, 'err');
+    return false;
   }
 })();
 
 // Cross-script bridge for the ES-module reader/assistant below.
-window.PT = { api, toast, esc, md, state, openDetail, workTypeLabel, setPetContext: (k, t, project) => window.PTSetContext?.(k, t, project) };
+window.PT = { api, toast, esc, md, state, openDetail, workTypeLabel, booted, setPetContext: (k, t, project, options) => window.PTSetContext?.(k, t, project, options) };
 </script>
 <script type="module">
 const { api, toast } = window.PT;
@@ -1901,7 +1911,27 @@ async function loadReadingSession() {
     for (const row of result.history) addMsg(row.role === 'assistant' ? 'ai' : 'user', row.content);
   }
 }
-window.PTSetContext = (key, title, project = state.currentProject) => {
+// Writes a link must not make by itself (a reading session, the extracted text) are held for the linked paper until the
+// person uses it: a click, scroll or key in its pages, or a question. Another paper or closing the reader drops them.
+let held = null;   // {key, project, gate, release, saved}
+function holdFor(key, project) {
+  if (held?.key === key && held.project === project) return held;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  held = { key, project, gate, release, saved: null };
+  return held;
+}
+function startSession() { pet.sessionPromise = loadReadingSession(); pet.sessionPromise.catch(() => {}); }
+/* Do the held writes now. Returns the promise of the text being stored, or null when nothing was held. */
+function useHeldPaper() {
+  const hold = held;
+  if (!hold) return null;
+  held = null;
+  if (pet.key === hold.key && pet.project === hold.project && !pet.sessionPromise) startSession();
+  hold.release();
+  return hold.saved;
+}
+window.PTSetContext = (key, title, project = state.currentProject, {quiet = false} = {}) => {
   const changed = pet.key !== key || pet.project !== project;
   if (changed) {
     switchQuestionDraft(key, project);
@@ -1910,7 +1940,9 @@ window.PTSetContext = (key, title, project = state.currentProject) => {
     $('#petLog').innerHTML = ''; lastFol = null; addIntro();
   }
   pet.key = key; pet.title = title; pet.project = project;
-  if (changed && key) { pet.sessionPromise = loadReadingSession(); pet.sessionPromise.catch(() => {}); }
+  if (changed) { held = null; pet.sessionPromise = null; }
+  if (key && quiet && !pet.sessionPromise) holdFor(key, project);
+  else if (changed && key) startSession();
   const el = $('#petPaper');
   el.toggleAttribute('data-no-i18n', !!title);   // a title is the paper's own text
   const projectName = state.projects.find(p => p.id === project)?.name;
@@ -1985,6 +2017,7 @@ function lockReaderBackground() {
   }
 }
 function closeReader() {
+  held = null;   // a linked paper closed before it was used stores nothing
   R.epoch++; R.loading = false; $('#petSend').disabled = pet.busy;
   setPetOpen(false, false); $('#transPop').classList.remove('show'); closeNote(); closeCitePop();
   $('#reader').classList.add('hidden'); document.body.classList.remove('reader-open'); dockPanel(false);
@@ -2119,8 +2152,8 @@ function showPdfFailure(box, key, title, result, project, current = () => true) 
   box.ondrop = event => { event.preventDefault(); box.classList?.remove('drop'); return attach(event.dataTransfer?.files?.[0]); };
 }
 
-async function openReader(key, title, project = state.currentProject) {
-  window.PTSetContext(key, title, project);
+async function openReader(key, title, project = state.currentProject, {quiet = false} = {}) {
+  window.PTSetContext(key, title, project, {quiet});
   const epoch = ++R.epoch, current = () => epoch === R.epoch && R.key === key;
   if ($('#reader').classList.contains('hidden')) readerFocus = document.activeElement;
   setReference(null);
@@ -2145,9 +2178,12 @@ async function openReader(key, title, project = state.currentProject) {
   let url = `/api/pdf/view?key=${encodeURIComponent(key)}` + (project === 'pt-demo' ? '&project_id=pt-demo' : '');   // the PDF is fetched by pdf.js, which sends no demo header
   R.url = url; R.key = key; R.project = project; R.sha256 = null; R.path = null;
   clearLinkHistory();   // link history belongs to the paper it was made in
+  R.mark = null;
   R.loading = true; $('#petSend').disabled = true;
   let prepared = null;
-  try { prepared = await api('/api/pdf/prepare', { key }); } catch (e) { /* the render step reports the real failure */ }
+  // A link never downloads: it only asks what is already here.
+  try { prepared = quiet ? await api('/api/pdf/local', { key }).then(r => ({ ok: r.pdf, path: r.path, sha256: r.sha256 }))
+                         : await api('/api/pdf/prepare', { key }); } catch (e) { /* the render step reports the real failure */ }
   if (!current()) return;
   if (prepared?.sha256) { R.sha256 = prepared.sha256; url += '&sha256=' + encodeURIComponent(prepared.sha256); R.url = url; }
   R.path = prepared?.ok ? prepared.path || null : null;
@@ -2158,7 +2194,7 @@ async function openReader(key, title, project = state.currentProject) {
     return;
   }
   try {
-    pet.sessionPromise = loadReadingSession(); await pet.sessionPromise;
+    if (!quiet) { held = null; pet.sessionPromise = loadReadingSession(); await pet.sessionPromise; }
     if (!current()) return;
     const L = await lib();
     // cMaps: a PDF whose CJK fonts are not embedded (older Chinese papers) is drawn and read only with them.
@@ -2177,7 +2213,8 @@ async function openReader(key, title, project = state.currentProject) {
     buildThumbs();
     buildOutline(doc, current);
     buildBackLinks(doc, current);
-    extractFulltext(key, R.doc, [...R.pages]);
+    if (quiet) { const hold = holdFor(key, project); hold.saved = extractFulltext(key, doc, pages.slice(), hold.gate); }
+    else extractFulltext(key, R.doc, [...R.pages]);
   } catch (e) {
     if (!current()) return;
     box.innerHTML = `<iframe src="${url}" style="width:min(1200px,96vw);height:calc(100vh - 120px);border:0;background:#fff"></iframe>`;
@@ -2388,6 +2425,7 @@ function renderPage(n, root = document, jobs = R.jobs) {
     window.PTReaderTextFit?.apply(textLayer.textDivs, textContent.items, textContent.styles);   // text over the printed letters
     try { window.PTReaderTextFit?.refine(textLayer.textDivs, canvas); } catch (e) { /* the even spacing stays */ }   // each word on its printed place
     drawNotes(pageDiv, n);
+    if (R.mark) drawMark(pageDiv, n);
     try { drawLinks(pageDiv, await page.getAnnotations({ intent: 'display' }), vp, canvas, n); } catch (e) { /* a page whose links cannot be read still reads */ }
     window.PTReaderSelection?.current?.repaint();   // a page rebuilt at a new zoom keeps the selection drawn where the text now is
     return true;
@@ -2416,7 +2454,8 @@ $('#readerPages').addEventListener('scroll', () => {
 
 /* --------------------------------------------------- full text + vision */
 
-async function extractFulltext(key, doc, sourcePages) {
+// `gate`: the text is read at once, but stored only when this resolves (a paper opened by a link).
+async function extractFulltext(key, doc, sourcePages, gate = null) {
   const current=()=>R.key===key && R.doc===doc;
   let sourceHash;
   try {sourceHash=await PTReaderSource.hash(doc);} catch(error) {if(current()) toast(error.message,'warn'); return;}
@@ -2431,6 +2470,8 @@ async function extractFulltext(key, doc, sourcePages) {
       return;
     }
   } catch (e) { /* fall through to extraction */ }
+  let finished;
+  const done = new Promise((resolve) => { finished = resolve; });
   setTimeout(async () => {
     try {
       const pages = [];
@@ -2442,6 +2483,11 @@ async function extractFulltext(key, doc, sourcePages) {
         pages.push({ page: i + 1, text });
       }
       if (!current()) return;
+      if (gate) {
+        R.pageTexts = pages.map((p) => p.text);
+        await gate;
+        if (!current()) return;
+      }
       const saved = await api('/api/fulltext', { key, pages, source_pdf_sha256:sourceHash });
       window.PTOrganization?.invalidateLearning?.(key)?.catch?.(e => toast(e.message, 'warn'));
       if (!current()) return;
@@ -2449,7 +2495,9 @@ async function extractFulltext(key, doc, sourcePages) {
       setFulltextBadge(saved.pages, saved.chars);
       R.fulltext = true;
     } catch (e) { if(current()) toast('全文提取失败：' + e.message, 'warn'); }
+    finally { finished(); }
   }, 400);
+  if (gate) return done;   // a question waits for the held text to be stored
 }
 
 function setFulltextBadge(pages, chars) {
@@ -2561,6 +2609,50 @@ async function buildOutline(doc, current) {
   tree.setAttribute('data-no-i18n', '');   // the paper's own headings
   pane.appendChild(tree);
   markOutline();
+}
+/* The sentence a pagetide:// link points at (ADR 0049): found in the page's text layer and marked, never stored. */
+function markPieces(pageDiv) {
+  const walker = document.createTreeWalker(pageDiv.querySelector('.textLayer'), NodeFilter.SHOW_TEXT), nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+  return nodes;
+}
+function drawMark(pageDiv, n) {
+  pageDiv.querySelectorAll(':scope > .dl-mark').forEach((el) => el.remove());
+  if (!R.mark || R.mark.page !== n) return false;
+  const nodes = markPieces(pageDiv), found = PTDeepLink.findMatch(nodes.map((node) => node.textContent), R.mark.quote);
+  if (!found) return false;
+  const base = pageDiv.getBoundingClientRect(), range = document.createRange();
+  const scale = base.width / pageDiv.offsetWidth || 1;   // a pinch in progress scales the page
+  // One range per text node: a range across the nodes would also report the boxes of the elements between them.
+  for (let i = found.from.piece; i <= found.to.piece; i++) {
+    range.setStart(nodes[i], i === found.from.piece ? found.from.offset : 0);
+    range.setEnd(nodes[i], i === found.to.piece ? found.to.offset : nodes[i].textContent.length);
+    for (const rect of range.getClientRects()) {
+      if (!rect.width || !rect.height) continue;
+      const box = document.createElement('div');
+      box.className = 'dl-mark';
+      box.style.cssText = `left:${(rect.left - base.left) / scale}px;top:${(rect.top - base.top) / scale}px;width:${rect.width / scale}px;height:${rect.height / scale}px`;
+      pageDiv.appendChild(box);
+    }
+  }
+  return true;
+}
+/* Scroll to page n and mark the quote on it. null: the reader moved on; unshown: only the built-in preview could show the
+   PDF; otherwise {page, quote} say what was found. */
+async function showLinkedPlace(n, quote) {
+  const epoch = R.epoch, box = $('#readerPages');
+  if (!R.doc) return $('#reader').classList.contains('hidden') ? null : { unshown: true };
+  const wrap = box.querySelector(`.pgwrap[data-n="${n}"]`);
+  if (!wrap) return { page: false, quote: false };
+  const rendered = await renderPage(n, box);
+  if (epoch !== R.epoch || !wrap.isConnected) return null;
+  R.mark = quote ? { page: n, quote } : null;
+  const pageDiv = wrap.querySelector('.pg'), marked = rendered && drawMark(pageDiv, n);
+  const first = marked && pageDiv.querySelector(':scope > .dl-mark');
+  const top = first ? contentTopOf(first, box) - box.clientHeight / 3 : contentTopOf(wrap, box) - 12;
+  box.scrollTo({ top: Math.max(0, top) });
+  markCurrent(n);
+  return { page: true, quote: marked };
 }
 /* The PDF's links: a citation or reference jumps inside the paper (后退 / 前进 move between jumps), a web address opens outside. */
 function drawLinks(pageDiv, annotations, vp, canvas, n) {
@@ -2925,14 +3017,22 @@ async function createNote(color, boxes, quote, rect, edit) {
     if (edit) openNote(made, rect);
   } catch (e) { toast('没能保存高亮：' + e.message, 'err'); }
 }
-async function saveNote(note, change) {
+const noteSaves = new Set();   // writes still on their way; leaving the page waits for them
+function saveNote(note, change) {
+  const saving = writeNote(note, change);
+  noteSaves.add(saving);
+  saving.finally(() => noteSaves.delete(saving));
+  return saving;
+}
+async function writeNote(note, change) {
   const before = { comment: note.comment, color: note.color, mentions: note.mentions };
   if ('comment' in change) change.mentions = PTReaderMentions.ids(change.comment).filter((id) => id !== note.id && noteById(id));
   Object.assign(note, change); redrawNotes();
   const { mentions, ...send } = change;   // the server works the arrows out from the text itself
   try { Object.assign(note, await api('/api/annotations', { op: 'update', id: note.id, ...send, ...demoBody() })); }
-  catch (e) { Object.assign(note, before); toast('笔记没能保存：' + e.message, 'err'); }
+  catch (e) { Object.assign(note, before); toast('笔记没能保存：' + e.message, 'err'); redrawNotes(); return false; }
   redrawNotes();
+  return true;
 }
 function flushNote() {   // the text box shows "@3"; what is saved holds a reference to the note
   clearTimeout(noteTimer); noteTimer = null;
@@ -3058,6 +3158,12 @@ document.addEventListener('mousedown', (e) => {
 });
 $('#readerPages').addEventListener('scroll', () => { if (noteOpen && performance.now() - noteJump > 400) closeNote(); }, { passive: true });
 $('#readerPages').addEventListener('scroll', () => { if ($('#citePop').classList.contains('show')) closeCitePop(); }, { passive: true });   // the list belongs to a label that moved
+// A click, scroll or key in a linked paper's pages stores what its opening held back (useHeldPaper).
+for (const type of ['pointerdown', 'wheel', 'touchmove', 'keydown']) {
+  for (const id of ['#readerPages', '#readerThumbs']) {
+    document.querySelector(id).addEventListener(type, (event) => { if (event.isTrusted && event.key !== 'Escape') useHeldPaper(); }, { capture: true, passive: true });
+  }
+}
 $('#zoomIn').onclick = () => setScale(currentScale() + 0.2);
 $('#zoomOut').onclick = () => setScale(currentScale() - 0.2);
 $('#zoomFit').onclick = async () => {
@@ -3086,6 +3192,27 @@ window.addEventListener('resize', () => {
   }, 180);
 });
 window.PT.openReader = openReader;
+/* Close what is over the page before a link moves on. False: something could not be saved, so stay. */
+async function closeForLink() {
+  if (!$('#reader').classList.contains('hidden')) closeReader();
+  closeDetail(); $('#settingsPage').classList.add('hidden'); hidePreview();
+  try { await window.PTFlushDrafts?.(); } catch (e) { toast(`草稿未保存：${e.message}`, 'err'); return false; }
+  return (await Promise.all([...noteSaves])).every(Boolean);
+}
+window.PT.booted.then((staying) => staying && PTDeepLink.ready({
+  api, toast: (message) => toast(message, 'warn', 6000),
+  tourActive: () => Boolean(window.PTTour.current()) || window.PT.state.currentProject === 'pt-demo',
+  dialogOpen: () => Boolean(document.querySelector('dialog[open]')),
+  projects: () => window.PT.state.realProjects,
+  currentProject: () => window.PT.state.currentProject,
+  switchProject: (id) => switchProject(id, { quiet: true }),
+  selectView: (view) => selectView(view),
+  go: (url) => { window.location.href = url; },
+  closeOverlays: closeForLink,
+  openReader: (key, title) => openReader(key, title, window.PT.state.currentProject, { quiet: true }),
+  showPlace: showLinkedPlace,
+  openDetail: (key) => openDetail(key, { quiet: true }),
+}));
 
 /* --------------------------------------------------------- selection bar */
 let selText = '', selRect = null, selPage = null, selContext = '';
@@ -3227,6 +3354,12 @@ async function ask(question) {
     toast('引用与当前论文不一致，请重新打开', 'err'); return;
   }
   const evidence = pet.referenceIdentity || readerIdentity;
+  if (held) {   // asking is using the linked paper: its session and text are stored before the question goes out
+    pet.busy = true;
+    try { const saving = useHeldPaper(); await saving; await pet.sessionPromise; } catch (e) { /* the send below reports it */ }
+    finally { pet.busy = false; }
+    if (!current()) return;
+  } else if (!pet.sessionPromise) startSession();
   openPet(); pet.busy = true;
   const quoted = pet.selection, quotedPage = pet.selPage;   // setReference(null) clears both
   const userEl = addMsg('user', question);

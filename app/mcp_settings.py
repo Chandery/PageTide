@@ -22,6 +22,24 @@ def server_name(environ=None):
     return "pagetide-dev" if platform_compat.is_dev_channel(environ) else "pagetide"
 
 
+URL_SCHEMES = ("pagetide", "pagetide-dev")
+
+
+def url_scheme(executable=None, frozen=None):
+    """The link scheme of the build this program belongs to (ADR 0049). The desktop bundle puts a `url-scheme` file next to
+    the packaged backend, chosen by the same configuration that registers the scheme with the system; an assistant starts
+    the backend without the shell's environment, so nothing else would tell the two builds apart. A source run or a bundle
+    without the file is a development build."""
+    if getattr(sys, "frozen", False) if frozen is None else frozen:
+        try:
+            found = (Path(executable or sys.executable).parent / "url-scheme").read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            found = ""
+        if found in URL_SCHEMES:
+            return found
+    return "pagetide-dev"
+
+
 def backup(path):
     """Copy next to the original; several in one second get -01, -02 so that names still sort by age."""
     prefix = path.name + ".pagetide-backup-"

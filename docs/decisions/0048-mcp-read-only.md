@@ -10,7 +10,7 @@
 
 ## 做法
 
-- 打包后的后端程序 `pagetide-server` 加一个 `--mcp` 启动参数：通过标准输入输出（stdio）走 MCP（JSON-RPC 2.0，每行一条消息）。只用标准库，不加依赖。
+- 打包后的后端程序 `pagetide-server` 加一个 `--mcp` 启动参数：通过标准输入输出（stdio）走 MCP（JSON-RPC 2.0，每行一条消息）。只用标准库，不加依赖。2026-12-22 起这个进程还在一个固定的回环端口监听，只用于打开链接（见 [ADR 0049](0049-deep-links.md) 补记）。
 - 它不调用任何模型、不联网、不拿 `.desktop.lock`。app 开着或关着都能用。
 - **只读由 SQLite 保证**：数据库用 `file:…?mode=ro` 打开，再设 `PRAGMA query_only=ON`。任何写入都会被 SQLite 拒绝，而不只是“代码里没写”。不跑迁移：数据库版本和程序不一致时拒绝服务，提示“先打开一次 PageTide”。
   - **不留任何文件**：数据库是 WAL 模式，单靠 `mode=ro` 在 app 关着时也会在旁边新建空的 `-wal`、`-shm`，而且数据文件夹不可写就打不开。所以规则是：数据库旁边既没有 `-wal` 也没有 `-shm` 时，加 `immutable=1` 打开（不加锁、不建任何文件）。正在运行的 PageTide 一定带着这两个文件，所以“两个都没有”就等于没人在用，这时 immutable 是安全的；只要有一个在，就走普通 `mode=ro`，读得到 WAL 里的最新数据。唯一没堵住的是“恰好在一次调用的几毫秒里 app 启动”，每次调用都是一次很短的只读事务，下一次会重新打开，所以接受这个风险。
@@ -37,6 +37,8 @@
 ## 工具
 
 `list_projects`、`get_project`、`search_papers`、`get_paper`、`get_paper_text`、`todays_recommendations`、`get_profile`、`check_papers`、`export_citations`。全部标 `readOnlyHint`。另提供资源 `pagetide://project/<id>`、`pagetide://project/<id>/profile`、`pagetide://paper/<key>`，方便支持 @ 的助手；每个场景只靠工具也必须能完成。
+
+2026-12-22 增加第 10 个工具 `link_to`（见 [ADR 0049](0049-deep-links.md)）：它同样只读，返回一个打开 PageTide 某处的链接，不增加可读数据的范围。
 
 ## 数据边界（owner 批准）
 

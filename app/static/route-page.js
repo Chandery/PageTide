@@ -464,6 +464,12 @@ function quitOperationPending() { return state.busy || state.checking || growth.
 function quitNeedsReview() {
   return state.dirty || state.briefDirty || state.editing || state.pendingIntro || (state.preview && !state.preview.confirmed);
 }
+// A pagetide:// link (deep-link.js) does not take unsaved map edits or a running judgement away.
+window.PTLeave = async () => {
+  if (!quitOperationPending() && !quitNeedsReview()) return true;
+  notice('有未保存的修改或正在处理的操作，链接没有打开');
+  return false;
+};
 let quitting = false;
 async function completeRouteQuit() {
   if (quitting) return;
