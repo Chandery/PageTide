@@ -2416,7 +2416,7 @@ dependencies = [
 
 [[package]]
 name = "pagetide"
-version = "0.1.8"
+version = "1.0.0"
 dependencies = [
  "objc2",
  "objc2-app-kit",

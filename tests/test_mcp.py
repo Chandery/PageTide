@@ -28,6 +28,9 @@ META = {"io.modelcontextprotocol/protocolVersion": MODERN, "io.modelcontextproto
         "io.modelcontextprotocol/clientCapabilities": {}}
 
 
+# The sandbox on the owner's Mac allows /tmp/claude-501; elsewhere (CI, Windows) the default temp folder is used.
+TMP_BASE = "/tmp/claude-501" if os.path.isdir("/tmp/claude-501") else None
+
 def build_library(base):
     """A populated library through real code: the demo sandbox plus extra papers, text, a PDF, notes and a key file."""
     demo._PROCESS_RESET["done"] = False
@@ -70,7 +73,7 @@ def build_library(base):
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory(dir="/tmp/claude-501")
+        cls.tmp = tempfile.TemporaryDirectory(dir=TMP_BASE)
         cls.base = Path(cls.tmp.name)
         cls.data = build_library(cls.base / "lib")
 
@@ -835,7 +838,7 @@ class Review(Base):
 
 class DemoCleanup(unittest.TestCase):
     def test_stale_demo_folders_are_removed(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/claude-501") as tmp:
+        with tempfile.TemporaryDirectory(dir=TMP_BASE) as tmp:
             old, fresh, other = (Path(tmp) / n for n in ("pagetide-mcp-demo-old", "pagetide-mcp-demo-new", "keep-me"))
             for folder in (old, fresh, other):
                 folder.mkdir()
@@ -851,7 +854,7 @@ class DemoCleanup(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "SIGTERM handling is POSIX")
     def test_sigterm_removes_the_demo_folder(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/claude-501") as tmp:
+        with tempfile.TemporaryDirectory(dir=TMP_BASE) as tmp:
             env = dict(os.environ, TMPDIR=tmp, PAGETIDE_LINK_PORT="0")
             proc = subprocess.Popen([sys.executable, "-m", "app.mcp_server", "--demo"], cwd=str(ROOT), env=env, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)

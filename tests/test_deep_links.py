@@ -664,7 +664,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
     def test_both_release_jobs_check_the_packaged_scheme(self):
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         windows, macos = workflow.split("  test-macos:", 1)
-        self.assertIn('[ "$(cat src-tauri/target/release/backend/url-scheme)" = pagetide ]', windows)
+        self.assertIn('[ "$(cat src-tauri/url-scheme/release)" = pagetide ]', windows)
+        self.assertIn('[ "$(cat "$found")" = pagetide ]', windows)
         self.assertIn('[ "$(cat "$app/Contents/Resources/backend/url-scheme")" = pagetide ]', macos)
 
 

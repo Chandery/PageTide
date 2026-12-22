@@ -127,6 +127,7 @@ class FileTargetTests(Sandbox):
             self.assertFalse(self.connect(client)["ok"])
         self.assertEqual(list(self.home.iterdir()), [])
 
+    @unittest.skipIf(os.name == "nt", "detection by /Applications is macOS only")
     def test_detection_by_installed_application(self):
         for name in ("Claude.app", "ChatGPT.app", "Antigravity.app"):
             (self.base / "Applications" / name).mkdir()
@@ -150,7 +151,8 @@ class FileTargetTests(Sandbox):
                 self.assertTrue(result["ok"], result)
                 self.assertEqual(result["client"]["status"], "connected")
                 self.assertEqual(result["client"]["path"], str(path))
-                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+                if os.name != "nt":                         # Windows has no POSIX modes
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
                 self.assertEqual([b.read_text() for b in self.backups(client)], [original])
                 written = path.read_bytes()
                 self.assertIn(b"pagetide", written)
@@ -197,7 +199,8 @@ class FileTargetTests(Sandbox):
         entry = {"command": command, "args": args, "env": env}
         self.assertEqual(desktop["mcpServers"]["pagetide"], entry)
         self.assertEqual(json.loads(self.path("antigravity").read_text()), {"mcpServers": {"pagetide": entry}})
-        self.assertEqual(stat.S_IMODE(self.path("antigravity").stat().st_mode), 0o600)
+        if os.name != "nt":
+            self.assertEqual(stat.S_IMODE(self.path("antigravity").stat().st_mode), 0o600)
         dsh = self.path("dsh").read_text()
         self.assertEqual(dsh, "# >>> pagetide (managed by PageTide)\n" + mcp_settings.snippets(command, args, env)["dsh"]
                          + "# <<< pagetide\n")
