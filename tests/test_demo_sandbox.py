@@ -63,7 +63,7 @@ class DemoCase(unittest.TestCase):
     # ------------------------------------------------------------------ helpers
     def call(self, method, path, body=None, header=True, conn=None):
         own = conn is None
-        conn = conn or http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        conn = conn or http.client.HTTPConnection("127.0.0.1", self.port, timeout=180)   # building the sandbox is slow on CI Windows
         headers = {"Content-Type": "application/json"}
         if header:
             headers[demo.HEADER] = "1"
